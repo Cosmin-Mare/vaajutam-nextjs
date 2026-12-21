@@ -61,7 +61,14 @@ export default function MotivePage() {
           {items.map((m) => (
             <li className="reason" key={m.title}>
               <div className="reason-photo">
-                <img src={m.img} alt={m.alt} loading="lazy" decoding="async" />
+                <img
+                  src={m.img}
+                  srcSet={`${m.img.replace(".webp", "-640.webp")} 640w, ${m.img} 1200w`}
+                  sizes="(max-width: 760px) 100vw, 560px"
+                  alt={m.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
               <div className="reason-text">
                 <h2>{m.title}</h2>

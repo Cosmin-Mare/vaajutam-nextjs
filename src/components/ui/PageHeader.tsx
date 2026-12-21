@@ -4,7 +4,7 @@ type Props = {
   title: string;
   lead?: ReactNode;
   /** Optional photo shown beside the title on wide screens, above it on phones. */
-  image?: { src: string; alt: string };
+  image?: { src: string; alt: string; srcSet?: string };
   children?: ReactNode;
 };
 
@@ -20,7 +20,14 @@ export function PageHeader({ title, lead, image, children }: Props) {
         </div>
         {image ? (
           <div className="page-header-photo">
-            <img src={image.src} alt={image.alt} fetchPriority="high" decoding="async" />
+            <img
+              src={image.src}
+              srcSet={image.srcSet}
+              sizes="(max-width: 760px) 100vw, 560px"
+              alt={image.alt}
+              fetchPriority="high"
+              decoding="async"
+            />
           </div>
         ) : null}
       </div>

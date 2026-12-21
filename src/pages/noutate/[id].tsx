@@ -1,4 +1,5 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
+import { responsiveMedia } from "@/lib/media-variants";
 import Head from "next/head";
 import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
@@ -102,7 +103,13 @@ export default function NoutatePage({ post, photos, thumbnail }: PageProps) {
           <h1>{post.title}</h1>
         </header>
         <div className="article-cover">
-          <img src={thumbnail} alt="" fetchPriority="high" decoding="async" />
+          <img
+            {...responsiveMedia(thumbnail, [480, 640, 960, 1280], 1280)}
+            sizes="(max-width: 1000px) 100vw, 1000px"
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
         <div className="article-body">
           {contents

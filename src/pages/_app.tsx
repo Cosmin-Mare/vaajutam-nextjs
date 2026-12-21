@@ -2,10 +2,13 @@ import type { AppProps } from "next/app";
 import { Bricolage_Grotesque, Source_Sans_3 } from "next/font/google";
 import Head from "next/head";
 import Script from "next/script";
+import { useEffect } from "react";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { PageSkeleton } from "@/components/site/PageSkeleton";
 import { RouteProgress } from "@/components/site/RouteProgress";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { usePageLoading } from "@/lib/use-page-loading";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "@/styles/globals.css";
 import "@/styles/skeletons.css";
@@ -25,6 +28,15 @@ const bodyFont = Source_Sans_3({
 });
 
 export default function App({ Component, pageProps }: AppProps) {
+  const pageLoading = usePageLoading();
+
+  useEffect(() => {
+    // Hydration is done: images that finished before now get marked here, later ones by _document's listener.
+    (window as Window & { __vaHydrated?: boolean }).__vaHydrated = true;
+    document.querySelectorAll("img").forEach((img) => {
+      if (img.complete) img.setAttribute("data-loaded", "");
+    });
+  }, []);
   const siteStructuredData = {
     "@context": "https://schema.org",
     "@graph": [organizationJsonLd(), websiteJsonLd()],
@@ -65,7 +77,7 @@ export default function App({ Component, pageProps }: AppProps) {
       <Header />
       <RouteProgress />
       <main id="continut">
-        <Component {...pageProps} />
+        {pageLoading ? <PageSkeleton /> : <Component {...pageProps} />}
       </main>
       <Footer />
     </>

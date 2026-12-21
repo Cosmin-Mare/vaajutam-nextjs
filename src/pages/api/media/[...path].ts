@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { firebaseDownloadUrl, isSafeObjectName } from "@/lib/cached-media-url";
+import { isMediaWidth } from "@/lib/media-variants";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -15,6 +16,26 @@ function objectNameFromQuery(path: string | string[] | undefined): string | null
   return isSafeObjectName(name) ? name : null;
 }
 
+const RESIZABLE = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+/**
+ * Shrink to `width` and re-encode as WebP. Runs once per image and width: the CDN
+ * keeps the result for a year. On any failure the original bytes are served.
+ */
+async function resize(input: Buffer, width: number): Promise<Buffer | null> {
+  try {
+    const sharp = (await import("sharp")).default;
+    return await sharp(input)
+      .rotate()
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 72 })
+      .toBuffer();
+  } catch (e) {
+    console.error("[media] resize", e);
+    return null;
+  }
+}
+
 /** Same-origin cache for Firebase Storage images. Browsers and the CDN hit this, not Storage. */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -24,6 +45,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const objectName = objectNameFromQuery(req.query.path);
   if (!objectName) return res.status(400).end();
+
+  const widthParam = typeof req.query.w === "string" ? Number(req.query.w) : NaN;
+  if (req.query.w !== undefined && !isMediaWidth(widthParam)) return res.status(400).end();
+  const width = isMediaWidth(widthParam) ? widthParam : null;
 
   let upstream: Response;
   try {
@@ -43,10 +68,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const lengthHeader = upstream.headers.get("content-length");
   if (lengthHeader && Number(lengthHeader) > MAX_BYTES) return res.status(413).end();
 
-  const bytes = Buffer.from(await upstream.arrayBuffer());
+  let bytes: Buffer = Buffer.from(await upstream.arrayBuffer());
   if (bytes.length > MAX_BYTES) return res.status(413).end();
 
-  res.setHeader("Content-Type", contentType);
+  let outType = contentType;
+  if (width && RESIZABLE.has(contentType)) {
+    const resized = await resize(bytes, width);
+    if (resized) {
+      bytes = resized;
+      outType = "image/webp";
+    }
+  }
+
+  res.setHeader("Content-Type", outType);
   res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
   res.setHeader("CDN-Cache-Control", "public, max-age=31536000, immutable");
   res.setHeader("X-Content-Type-Options", "nosniff");

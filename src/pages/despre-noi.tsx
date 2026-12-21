@@ -4,6 +4,7 @@ import { SeoHead } from "@/components/site/SeoHead";
 import { CtaBand } from "@/components/ui/CtaBand";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cachedMediaUrl } from "@/lib/cached-media-url";
+import { mediaAt } from "@/lib/media-variants";
 import { loadMembers } from "@/lib/queries";
 import { MEMBERS_REVALIDATE } from "@/lib/revalidate";
 import { SITE_NAME } from "@/lib/seo";
@@ -17,7 +18,7 @@ function TeamMemberTile({ member }: { member: Member }) {
       <span className="member-photo">
         <img
           src={
-            cachedMediaUrl(member.photoUrl) ||
+            mediaAt(cachedMediaUrl(member.photoUrl), 320) ||
             `/images/members/${member.name.replaceAll(" ", "_")}.webp`
           }
           alt=""
@@ -39,6 +40,39 @@ function TeamMemberTile({ member }: { member: Member }) {
         <div>{inner}</div>
       )}
     </li>
+  );
+}
+
+/**
+ * The board as a tree: the president on top, the vice-presidents under them,
+ * then the secretary and the other board members. Order inside a row follows the data.
+ */
+function councilLevels(council: Member[]): Member[][] {
+  const role = (m: Member) => m.status.trim().toLowerCase();
+  const president = council.filter((m) => role(m).startsWith("președinte"));
+  const vices = council.filter((m) => role(m).startsWith("vicepreședinte"));
+  const rest = council.filter((m) => !president.includes(m) && !vices.includes(m));
+  if (president.length === 0 && council.length > 0) {
+    return [[council[0]], council.slice(1)].filter((row) => row.length > 0);
+  }
+  return [president, vices, rest].filter((row) => row.length > 0);
+}
+
+function CouncilTree({ council }: { council: Member[] }) {
+  return (
+    <div className="council-tree">
+      {councilLevels(council).map((row, i) => (
+        <ul
+          key={row[0].id}
+          className={`council-row council-row--${i === 0 ? "top" : "branch"}`}
+          style={{ ["--n" as string]: row.length }}
+        >
+          {row.map((member) => (
+            <TeamMemberTile key={member.id} member={member} />
+          ))}
+        </ul>
+      ))}
+    </div>
   );
 }
 
@@ -85,7 +119,9 @@ export default function DespreNoiPage({ council, notCouncil }: Props) {
           </p>
         }
         image={{
-          src: "/images/carousel/landscape/carousel-img-1.webp",
+          src: "/images/carousel/landscape/carousel-img-1-1280.webp",
+          srcSet:
+            "/images/carousel/landscape/carousel-img-1-640.webp 640w, /images/carousel/landscape/carousel-img-1-1280.webp 1280w",
           alt: "Voluntarii asociației, în veste roz, la o acțiune în Dej",
         }}
       >
@@ -121,11 +157,7 @@ export default function DespreNoiPage({ council, notCouncil }: Props) {
           {council.length > 0 ? (
             <>
               <h3 className="team-subtitle">Consiliul director</h3>
-              <ul className="team-grid-va team-grid-va--council">
-                {council.map((member) => (
-                  <TeamMemberTile key={member.id} member={member} />
-                ))}
-              </ul>
+              <CouncilTree council={council} />
             </>
           ) : null}
           {notCouncil.length > 0 ? (

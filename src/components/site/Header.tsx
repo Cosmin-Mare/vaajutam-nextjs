@@ -24,7 +24,7 @@ function isNavLinkActive(href: string, pathname: string) {
 
 export function Header() {
   const router = useRouter();
-  const { pathname, isReady } = router;
+  const { pathname } = router;
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function Header() {
         <nav id="site-nav" className="site-nav" aria-label="Meniu principal">
           <ul>
             {NAV_LINKS.map(({ href, label }) => {
-              const active = isReady && isNavLinkActive(href, pathname);
+              const active = isNavLinkActive(href, pathname);
               return (
                 <li key={href}>
                   <Link

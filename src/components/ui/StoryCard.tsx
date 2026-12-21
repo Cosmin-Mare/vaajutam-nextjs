@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { responsiveMedia } from "@/lib/media-variants";
 
 type Props = {
   href: string;
@@ -15,10 +16,19 @@ type Props = {
 /** Photo-led card for a project or a news post. The whole card is one link. */
 export function StoryCard({ href, title, image, meta, eager, headingLevel = "h3", wide }: Props) {
   const Heading = headingLevel;
+  const img = responsiveMedia(image, [320, 480, 640, 960], 640);
   return (
     <Link className={`story-card${wide ? " story-card--wide" : ""}`} href={href}>
       <span className="story-card-photo">
-        <img src={image} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+        <img
+          src={img.src}
+          srcSet={img.srcSet}
+          sizes={wide ? "(max-width: 760px) 100vw, 580px" : "(max-width: 760px) 100vw, 380px"}
+          alt=""
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : undefined}
+          decoding="async"
+        />
       </span>
       {meta ? <span className="story-card-meta">{meta}</span> : null}
       <Heading className="story-card-title">{title}</Heading>

@@ -68,7 +68,9 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
       <section className="home-hero">
         <img
           className="home-hero-photo"
-          src="/images/carousel/landscape/carousel-img-9.webp"
+          src="/images/carousel/landscape/carousel-img-9-1280.webp"
+          srcSet="/images/carousel/landscape/carousel-img-9-640.webp 640w, /images/carousel/landscape/carousel-img-9-1280.webp 1280w, /images/carousel/landscape/carousel-img-9.webp 1920w"
+          sizes="100vw"
           alt="Copii dansând la o activitate organizată de voluntarii Vă Ajutăm din Dej"
           fetchPriority="high"
           decoding="async"
@@ -138,7 +140,9 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
         <div className="section-inner home-about-inner">
           <div className="home-about-photo">
             <img
-              src="/images/carousel/landscape/carousel-img-1.webp"
+              src="/images/carousel/landscape/carousel-img-1-1280.webp"
+              srcSet="/images/carousel/landscape/carousel-img-1-640.webp 640w, /images/carousel/landscape/carousel-img-1-1280.webp 1280w"
+              sizes="(max-width: 760px) 100vw, 560px"
               alt="Voluntarii asociației, în veste roz, la o acțiune în Dej"
               loading="lazy"
               decoding="async"

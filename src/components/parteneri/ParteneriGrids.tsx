@@ -1,4 +1,5 @@
 import { cachedMediaUrl } from "@/lib/cached-media-url";
+import { mediaAt } from "@/lib/media-variants";
 import type { SponsorPartner } from "@/lib/types";
 
 function SponsorTile({ row }: { row: SponsorPartner }) {
@@ -6,7 +7,7 @@ function SponsorTile({ row }: { row: SponsorPartner }) {
     <>
       <span className="partner-logo">
         {row.logoUrl ? (
-          <img src={cachedMediaUrl(row.logoUrl)} alt="" loading="lazy" decoding="async" />
+          <img src={mediaAt(cachedMediaUrl(row.logoUrl), 320)} alt="" loading="lazy" decoding="async" />
         ) : null}
       </span>
       <span className="partner-name">{row.name}</span>

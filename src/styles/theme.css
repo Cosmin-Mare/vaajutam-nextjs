@@ -1216,8 +1216,47 @@ a:hover {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 2rem 1.25rem;
 }
-.team-grid-va--council {
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+
+/* Board as a tree: president alone on top, then one centred row per level. */
+.council-tree {
+  --tree-gap: 1.25rem;
+  padding-bottom: 1rem;
+}
+.council-row {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 2rem var(--tree-gap);
+  position: relative;
+  max-width: calc(var(--n) * 240px);
+}
+.council-row > li {
+  position: relative;
+}
+.council-row--top {
+  max-width: 260px;
+}
+.council-tree .council-row--top .member-photo {
+  max-width: 200px;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--va-magenta);
+}
+.council-row--top .member-name {
+  font-size: 1.25rem;
+}
+.council-row--branch {
+  margin-top: 2.75rem;
+}
+.council-tree .member-photo {
+  max-width: 170px;
+}
+@media (max-width: 700px) {
+  .council-row--branch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+    margin-top: 2.5rem;
+  }
 }
 .member-tile > a,
 .member-tile > div {
@@ -1240,9 +1279,6 @@ a:hover {
   margin-bottom: 0.75rem;
   box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--va-blush-line);
 }
-.team-grid-va--council .member-photo {
-  max-width: 190px;
-}
 .member-photo img {
   width: 100%;
   height: 100%;
@@ -1263,8 +1299,7 @@ a:hover {
   line-height: 1.3;
 }
 @media (max-width: 480px) {
-  .team-grid-va,
-  .team-grid-va--council {
+  .team-grid-va {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -1681,4 +1716,117 @@ a:hover {
   color: var(--va-magenta-dark);
   font-size: 1.3rem;
   margin-top: 2rem;
+}
+
+/* ---------- Loading placeholders ---------- */
+@keyframes va-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.va-skel,
+.story-card-photo,
+.member-photo,
+.partner-logo,
+.article-cover,
+.photo-gallery-item,
+.page-header-photo,
+.home-about-photo,
+.reason-photo,
+.home-hero {
+  background-color: var(--va-blush);
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: va-shimmer 1.4s linear infinite;
+}
+.story-card-photo:has(> img[data-loaded]),
+.member-photo:has(> img[data-loaded]),
+.partner-logo:has(> img[data-loaded]),
+.article-cover:has(> img[data-loaded]),
+.photo-gallery-item:has(> img[data-loaded]),
+.page-header-photo:has(> img[data-loaded]),
+.home-about-photo:has(> img[data-loaded]),
+.reason-photo:has(> img[data-loaded]),
+.home-hero:has(> img[data-loaded]) {
+  animation: none;
+  background-image: none;
+}
+.partner-logo:has(> img[data-loaded]) {
+  background-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .va-skel,
+  .story-card-photo,
+  .member-photo,
+  .partner-logo,
+  .article-cover,
+  .photo-gallery-item,
+  .page-header-photo,
+  .home-about-photo,
+  .reason-photo,
+  .home-hero {
+    animation: none;
+  }
+}
+
+.page-skeleton {
+  min-height: 80vh;
+  padding-bottom: 4rem;
+}
+.page-skeleton-head {
+  background: var(--va-blush);
+  padding: calc(var(--va-header-h) + clamp(2.5rem, 6vw, 4.5rem)) 0 clamp(2.5rem, 6vw, 4rem);
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+.page-skeleton-head .va-skel {
+  background-color: #f6dbe8;
+}
+.page-skeleton-inner {
+  max-width: var(--va-max);
+  margin: 0 auto;
+  padding: 0 clamp(1.15rem, 4vw, 2rem);
+}
+.page-skeleton .va-skel {
+  display: block;
+  border-radius: var(--va-radius-sm);
+}
+.page-skeleton-title {
+  width: min(420px, 70%);
+  height: 3rem;
+  margin-bottom: 1.5rem;
+}
+.page-skeleton-line {
+  height: 1rem;
+  width: min(560px, 90%);
+  margin-bottom: 0.7rem;
+}
+.page-skeleton-line--short {
+  width: min(320px, 55%);
+}
+.page-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem 1.5rem;
+}
+.page-skeleton-photo {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--va-radius) !important;
+  margin-bottom: 1rem;
+}
+@media (max-width: 760px) {
+  .page-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-skeleton-card:nth-child(n + 2) {
+    display: none;
+  }
 }
