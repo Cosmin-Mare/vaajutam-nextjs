@@ -628,133 +628,115 @@ a:hover {
   }
 }
 
-/* ---------- Home: ways to help ---------- */
-.home-help {
-  padding: clamp(3rem, 7vw, 5rem) 0 clamp(3.5rem, 7vw, 5.5rem);
+/* ---------- Home: impact figures ---------- */
+.home-impact {
+  padding: clamp(3rem, 7vw, 5rem) 0 clamp(2.5rem, 6vw, 4rem);
 }
-.help-grid {
+.home-impact-updated {
+  margin: 0;
+  color: var(--va-muted);
+  font-size: 0.98rem;
+}
+.impact-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
-  grid-template-rows: auto auto;
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
-.help-tile {
+.impact-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.5rem 1.5rem 1.4rem;
+  gap: 0.2rem;
+  padding: 1.4rem 1.5rem 1.3rem;
   border-radius: var(--va-radius);
   background: var(--va-blush);
-  color: var(--va-text) !important;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
+  border-top: 5px solid var(--va-magenta);
 }
-.help-tile:hover {
-  background: #fbe2ee;
-  color: var(--va-text) !important;
-}
-.help-tile-title {
+.impact-figure {
   font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.35rem;
+  font-size: clamp(2.4rem, 4.5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--va-magenta);
+}
+.impact-label {
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-size: 1.12rem;
+  line-height: 1.25;
   color: var(--va-plum);
 }
-.help-tile-text {
+.impact-detail {
   color: var(--va-muted);
-  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
-.help-tile-link {
-  font-weight: 700;
-  color: var(--va-magenta);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
-}
-.help-tile--main {
-  grid-row: span 2;
-  background: var(--va-magenta);
-  color: #fff !important;
-  padding: 2rem;
-  justify-content: flex-end;
-}
-.help-tile--main:hover {
-  background: var(--va-magenta-dark);
-  color: #fff !important;
-}
-.help-tile--main .help-tile-figure {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: clamp(4.5rem, 10vw, 7.5rem);
-  font-weight: 800;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  margin-bottom: 0.25rem;
-}
-.help-tile--main .help-tile-title {
-  color: #fff;
-  font-size: 1.6rem;
-}
-.help-tile--main .help-tile-text {
-  color: rgba(255, 255, 255, 0.9);
-  flex: 0;
-  max-width: 38ch;
-  margin-bottom: 0.75rem;
-}
-.help-tile--main .help-tile-link {
-  align-self: flex-start;
-  color: var(--va-magenta-deep);
-  background: #fff;
-  padding: 0.65rem 1.25rem;
-  border-radius: 999px;
-  text-decoration: none;
-}
-.help-grid > .help-tile:nth-child(4) {
-  grid-column: 2 / span 2;
-}
-@media (max-width: 960px) {
-  .help-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .help-tile--main {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-  .help-grid > .help-tile:nth-child(4) {
-    grid-column: auto;
+@media (max-width: 900px) {
+  .impact-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 560px) {
-  .help-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 520px) {
+  .impact-grid {
+    gap: 0.6rem;
+  }
+  .impact-item {
+    padding: 1rem 0.9rem 0.95rem;
+  }
+  .impact-figure {
+    font-size: 2rem;
+  }
+  .impact-label {
+    font-size: 0.98rem;
+  }
+  .impact-detail {
+    font-size: 0.85rem;
   }
 }
 
-/* ---------- Home: about ---------- */
-.home-about {
-  padding: clamp(3rem, 7vw, 5rem) 0;
-  background: var(--va-blush);
+/* ---------- Home: campaigns running now ---------- */
+.home-campaigns {
+  padding: clamp(2.5rem, 6vw, 4rem) 0;
+  border-top: 1px solid var(--va-blush-line);
 }
-.home-about-inner {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: clamp(2rem, 5vw, 4.5rem);
+
+/* ---------- Home: community centre ---------- */
+.home-armonia {
+  padding: clamp(2.75rem, 6vw, 4.25rem) 0;
+  background: var(--va-plum);
+  color: rgba(255, 255, 255, 0.9);
+}
+.home-armonia-inner {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  flex-wrap: wrap;
 }
-.home-about-photo img {
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: var(--va-radius-lg);
+.home-armonia-inner > div {
+  max-width: 62ch;
 }
-.home-about-text p {
-  font-size: 1.2rem;
-  max-width: 52ch;
+.home-armonia .section-title {
+  color: #fff;
+  margin-bottom: 0.75rem;
 }
-@media (max-width: 860px) {
-  .home-about-inner {
-    grid-template-columns: 1fr;
-  }
+.home-armonia p {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.home-armonia .home-armonia-kicker {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffd3e7;
+}
+
+/* ---------- Home: partners ---------- */
+.home-partners {
+  padding: clamp(2.5rem, 6vw, 4rem) 0;
+  border-top: 1px solid var(--va-blush-line);
 }
 
 /* ---------- Story cards (projects, news) ---------- */
@@ -2017,5 +1999,44 @@ a:hover {
   }
   .page-skeleton-card:nth-child(n + 2) {
     display: none;
+  }
+}
+
+/* ---------- Centrul Comunitar ARMONIA ---------- */
+.armonia-section {
+  padding: clamp(2.5rem, 6vw, 4rem) 0 0;
+}
+.armonia-prose p {
+  font-size: 1.15rem;
+  max-width: 62ch;
+}
+.armonia-badge {
+  display: inline-block;
+  margin: 0 0 0.9rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--va-blush);
+  color: var(--va-magenta-dark);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.armonia-image {
+  width: 100%;
+  border-radius: var(--va-radius);
+}
+#implicare .goals-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+#implicare .goal p {
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 960px) {
+  #implicare .goals-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  #implicare .goals-grid {
+    grid-template-columns: 1fr;
   }
 }

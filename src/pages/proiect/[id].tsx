@@ -7,6 +7,7 @@ import { CtaBand } from "@/components/ui/CtaBand";
 import { PhotoGallery } from "@/components/ui/PhotoGallery";
 import { resolveProjectGallery } from "@/lib/cms-media";
 import { splitPostContent } from "@/lib/content";
+import { PROJECT_GROUP_LABEL, projectGroup } from "@/lib/projects";
 import { getProjectById, loadProjects } from "@/lib/queries";
 import { LIST_REVALIDATE } from "@/lib/revalidate";
 import {
@@ -22,11 +23,6 @@ type ProjectProps = {
   title: string;
   content: string;
   type: string;
-};
-
-const PROJECT_KIND: Record<string, string> = {
-  a: "Proiect în desfășurare",
-  r: "Proiect recurent",
 };
 
 type PageProps = { project: ProjectProps; photos: string[]; thumbnail: string };
@@ -104,7 +100,7 @@ export default function ProiectPage({ project, photos, thumbnail }: PageProps) {
           <Link className="article-back" href="/proiecte">
             Înapoi la proiecte
           </Link>
-          <p className="article-meta">{PROJECT_KIND[project.type] ?? "Proiect încheiat"}</p>
+          <p className="article-meta">{PROJECT_GROUP_LABEL[projectGroup(project)]}</p>
           <h1>{project.title}</h1>
         </header>
         <div className="article-cover">

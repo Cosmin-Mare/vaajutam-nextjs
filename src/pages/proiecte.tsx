@@ -5,32 +5,34 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StoryCard } from "@/components/ui/StoryCard";
 import { cachedMediaUrl } from "@/lib/cached-media-url";
 import { CMS_MEDIA_FALLBACK } from "@/lib/cms-media";
+import { projectGroup, sortProjects, type ProjectGroup } from "@/lib/projects";
 import { loadProjects } from "@/lib/queries";
 import { LIST_REVALIDATE } from "@/lib/revalidate";
 import { SITE_NAME } from "@/lib/seo";
 import type { Project } from "@/lib/types";
 
-type Props = { actual: Project[]; recurrent: Project[]; past: Project[] };
+type Props = {
+  campaigns: Project[];
+  recurring: Project[];
+  occasional: Project[];
+  finished: Project[];
+};
 
 const PAGE_DESCRIPTION =
-  "Proiecte sociale actuale, recurente și încheiate ale asociației Vă Ajutăm din Dej — educație, sănătate și sprijin în comunitate.";
-
-function group(projects: Project[]) {
-  const actual: Project[] = [];
-  const recurrent: Project[] = [];
-  const past: Project[] = [];
-  for (const p of projects) {
-    if (p.type === "a") actual.push(p);
-    else if (p.type === "r") recurrent.push(p);
-    else past.push(p);
-  }
-  return { actual, recurrent, past };
-}
+  "Proiectele permanente, ocazionale și finalizate ale asociației Vă Ajutăm din Dej: școala de vară, sprijin alimentar, rechizite, cadouri de Crăciun, educație digitală și sprijin pentru familii.";
 
 export const getStaticProps: GetStaticProps<Props> = async () => {
-  const projects = await loadProjects();
-  const { actual, recurrent, past } = group(projects);
-  return { props: { actual, recurrent, past }, revalidate: LIST_REVALIDATE };
+  const projects = sortProjects(await loadProjects());
+  const of = (g: ProjectGroup) => projects.filter((p) => projectGroup(p) === g);
+  return {
+    props: {
+      campaigns: of("campaign"),
+      recurring: of("recurring"),
+      occasional: of("occasional"),
+      finished: of("finished"),
+    },
+    revalidate: LIST_REVALIDATE,
+  };
 };
 
 function ProjectBlock({
@@ -66,7 +68,7 @@ function ProjectBlock({
   );
 }
 
-export default function ProiectePage({ actual, recurrent, past }: Props) {
+export default function ProiectePage({ campaigns, recurring, occasional, finished }: Props) {
   return (
     <>
       <SeoHead
@@ -78,14 +80,23 @@ export default function ProiectePage({ actual, recurrent, past }: Props) {
         title="Proiecte"
         lead={
           <p>
-            Școli de vară, rechizite, cadouri de sărbători, cursuri de prim ajutor și donări de
-            sânge. Fiecare proiect pornește de la o nevoie pe care am văzut-o în Dej.
+            Școala de vară, sprijin alimentar, rechizite, cadouri de Crăciun și educație digitală.
+            Fiecare proiect pornește de la o nevoie pe care am văzut-o în Dej.
           </p>
         }
       />
-      <ProjectBlock title="În desfășurare" note="ce facem acum" list={actual} />
-      <ProjectBlock title="Recurente" note="le reluăm periodic" list={recurrent} />
-      <ProjectBlock title="Încheiate" note="proiecte duse la capăt" list={past} />
+      <ProjectBlock title="Campanii în desfășurare" note="ce facem acum" list={campaigns} />
+      <ProjectBlock
+        title="Proiecte permanente și recurente"
+        note="le ducem mai departe în fiecare an"
+        list={recurring}
+      />
+      <ProjectBlock
+        title="Proiecte ocazionale și campanii umanitare"
+        note="când apare o nevoie"
+        list={occasional}
+      />
+      <ProjectBlock title="Proiecte finalizate" note="duse la capăt" list={finished} />
       <CtaBand />
     </>
   );

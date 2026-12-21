@@ -23,7 +23,10 @@ export type Project = {
   id: number;
   title: string;
   content: string;
-  type: "a" | "r" | (string & {});
+  /** "a" running campaign, "r" permanent/recurring, "o" occasional; anything else is finished. */
+  type: "a" | "r" | "o" | (string & {});
+  /** Optional `order` field from Firestore; lower first. Without it, see `sortProjects`. */
+  order?: number | null;
   thumbnailUrl: string | null;
   galleryUrls: string[];
 };

@@ -21,6 +21,7 @@ const STATIC_PATHS = [
   "/",
   "/noutati",
   "/proiecte",
+  "/centrul-armonia",
   "/despre-noi",
   "/parteneri",
   "/contact",

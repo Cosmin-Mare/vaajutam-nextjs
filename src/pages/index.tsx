@@ -1,27 +1,47 @@
 import type { GetStaticProps } from "next";
 import Link from "next/link";
 import { NewsletterSubscribeBlock } from "@/components/noutati/NewsletterSubscribeBlock";
+import { SponsorTile } from "@/components/parteneri/ParteneriGrids";
 import { SeoHead } from "@/components/site/SeoHead";
 import { StoryCard } from "@/components/ui/StoryCard";
 import { cachedMediaUrl } from "@/lib/cached-media-url";
 import { CMS_MEDIA_FALLBACK } from "@/lib/cms-media";
 import { formatRoDate } from "@/lib/format-date";
-import { loadMembers, loadPosts, loadProjects } from "@/lib/queries";
+import { IMPACT_FIGURES, IMPACT_UPDATED } from "@/lib/impact";
+import { PROJECT_GROUP_LABEL, projectGroup, sortProjects, splitProjectTitle } from "@/lib/projects";
+import { loadPosts, loadProjects, loadSponsorPartners } from "@/lib/queries";
 import { LIST_REVALIDATE } from "@/lib/revalidate";
 import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import type { Project, SponsorPartner } from "@/lib/types";
 
 type Teaser = { id: number; title: string; image: string; date?: string };
 type ProjectTeaser = { id: number; name: string; blurb: string; image: string; kind: string };
 
 type Props = {
   posts: Teaser[];
+  campaigns: ProjectTeaser[];
   projects: ProjectTeaser[];
-  memberCount: number;
-  projectCount: number;
+  partners: SponsorPartner[];
 };
 
+/** How many partner logos the homepage shows; the rest are on /parteneri. */
+const HOME_PARTNERS = 14;
+
+function toTeaser(p: Project): ProjectTeaser {
+  return {
+    id: p.id,
+    ...splitProjectTitle(p.title),
+    image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
+    kind: PROJECT_GROUP_LABEL[projectGroup(p)],
+  };
+}
+
 export const getStaticProps: GetStaticProps<Props> = async () => {
-  const [posts, projects, members] = await Promise.all([loadPosts(), loadProjects(), loadMembers()]);
+  const [posts, projects, partnerRows] = await Promise.all([
+    loadPosts(),
+    loadProjects(),
+    loadSponsorPartners(),
+  ]);
   const latest = [...posts]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 3)
@@ -31,49 +51,29 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
       date: p.date instanceof Date ? p.date.toISOString() : String(p.date),
     }));
-  // Running projects first, then the ones repeated every year; finished ones stay on /proiecte.
-  const current = [
-    ...projects.filter((p) => p.type === "a"),
-    ...projects.filter((p) => p.type === "r"),
+  const sorted = sortProjects(projects);
+  // Sponsors first, then partners, each in the order set in the admin.
+  const partners = [
+    ...partnerRows.filter((r) => r.role === "sponsor"),
+    ...partnerRows.filter((r) => r.role !== "sponsor"),
   ]
-    .slice(0, 6)
-    .map((p) => ({
-      id: p.id,
-      ...splitProjectTitle(p.title),
-      image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
-      kind: p.type === "a" ? "În desfășurare" : "Proiect recurent",
-    }));
+    .filter((r) => r.logoUrl)
+    .slice(0, HOME_PARTNERS);
   return {
     props: {
       posts: latest,
-      projects: current,
-      memberCount: members.length,
-      projectCount: projects.length,
+      campaigns: sorted.filter((p) => projectGroup(p) === "campaign").map(toTeaser),
+      projects: sorted
+        .filter((p) => projectGroup(p) === "recurring")
+        .slice(0, 6)
+        .map(toTeaser),
+      partners,
     },
     revalidate: LIST_REVALIDATE,
   };
 };
 
-/**
- * Project titles in the CMS are a name and a sentence joined by a dash
- * ("„O Șansă la Viață” - un proiect prin care…"). The card shows them apart.
- */
-function splitProjectTitle(title: string): { name: string; blurb: string } {
-  const clean = title.replace(/\s+/g, " ").trim();
-  const m = clean.match(/^(.{3,60}?)\s[-–—]\s(.+)$/);
-  if (!m) return { name: clean, blurb: "" };
-  const name = m[1].replace(/^[„“”"«]+|[„“”"»]+$/g, "").trim();
-  const blurb = m[2].charAt(0).toUpperCase() + m[2].slice(1);
-  return { name, blurb };
-}
-
-/** Romanian puts "de" between a number and its noun from 20 upwards ("45 de membri"). */
-function withDe(n: number, noun: string) {
-  const lastTwo = n % 100;
-  return lastTwo === 0 || lastTwo >= 20 ? `${n} de ${noun}` : `${n} ${noun}`;
-}
-
-export default function HomePage({ posts, projects, memberCount, projectCount }: Props) {
+export default function HomePage({ posts, campaigns, projects, partners }: Props) {
   return (
     <>
       <SeoHead
@@ -82,6 +82,7 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
         path="/"
       />
 
+      {/* 1. Who we are, with the three ways to help */}
       <section className="home-hero">
         <img
           className="home-hero-photo"
@@ -100,16 +101,73 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
             împrejurimi.
           </p>
           <div className="home-hero-actions">
-            <Link className="btn-va btn-va-light" href="#ce-facem">
-              Vezi ce facem
+            <Link className="btn-va btn-va-light" href="/cum-pot-ajuta#donez">
+              Donează
             </Link>
-            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta">
-              Cum poți ajuta
+            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta#voluntar">
+              Implică-te
+            </Link>
+            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta#formular-230">
+              Formularul 230
             </Link>
           </div>
         </div>
       </section>
 
+      {/* 2. Verified impact figures */}
+      <section className="home-impact" aria-labelledby="home-impact-title">
+        <div className="section-inner">
+          <div className="section-head">
+            <h2 id="home-impact-title" className="section-title">
+              Ce am reușit împreună
+            </h2>
+            <p className="home-impact-updated">
+              Cifre din rapoartele asociației, actualizate la{" "}
+              <time dateTime={IMPACT_UPDATED}>{formatRoDate(IMPACT_UPDATED)}</time>
+            </p>
+          </div>
+          <ul className="impact-grid">
+            {IMPACT_FIGURES.map((f) => (
+              <li key={f.label} className="impact-item">
+                <span className="impact-figure">{f.figure}</span>
+                <span className="impact-label">{f.label}</span>
+                <span className="impact-detail">{f.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* 3. Campaigns running now (only when the admin marks one with type "a") */}
+      {campaigns.length > 0 ? (
+        <section className="home-campaigns" aria-labelledby="home-campaigns-title">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 id="home-campaigns-title" className="section-title">
+                Campanii în desfășurare
+              </h2>
+              <Link className="section-more" href="/cum-pot-ajuta">
+                Cum poți ajuta
+              </Link>
+            </div>
+            <div className="story-grid story-grid--3">
+              {campaigns.map((p) => (
+                <StoryCard
+                  key={p.id}
+                  href={`/proiect/${p.id}`}
+                  title={p.name}
+                  text={p.blurb}
+                  meta={p.kind}
+                  image={p.image}
+                  wide
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 4. Main projects, in the association's order */}
       {projects.length > 0 ? (
         <section id="ce-facem" className="home-projects">
           <div className="section-inner">
@@ -136,6 +194,26 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
         </section>
       ) : null}
 
+      {/* 5. The community centre, the association's strategic project */}
+      <section className="home-armonia" aria-labelledby="home-armonia-title">
+        <div className="section-inner home-armonia-inner">
+          <div>
+            <p className="home-armonia-kicker">Proiect în dezvoltare</p>
+            <h2 id="home-armonia-title" className="section-title">
+              Centrul Comunitar ARMONIA
+            </h2>
+            <p>
+              Este proiectul strategic al asociației. Centrul este în dezvoltare și nu
+              funcționează încă. Pe pagina lui găsești stadiul proiectului și cum te poți implica.
+            </p>
+          </div>
+          <Link className="btn-va btn-va-light" href="/centrul-armonia">
+            Despre Centrul ARMONIA
+          </Link>
+        </div>
+      </section>
+
+      {/* 6. Latest news */}
       {posts.length > 0 ? (
         <section className="home-news">
           <div className="section-inner">
@@ -160,80 +238,26 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
         </section>
       ) : null}
 
-      <section className="home-about">
-        <div className="section-inner home-about-inner">
-          <div className="home-about-photo">
-            <img
-              src="/images/carousel/landscape/carousel-img-1-1280.webp"
-              srcSet="/images/carousel/landscape/carousel-img-1-640.webp 640w, /images/carousel/landscape/carousel-img-1-1280.webp 1280w"
-              sizes="(max-width: 760px) 100vw, 560px"
-              alt="Voluntarii asociației, în veste roz, la o acțiune în Dej"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          <div className="home-about-text">
-            <h2 className="section-title">Cine suntem</h2>
-            <p>
-              În martie 2020, câțiva oameni de bine din Dej au pornit grupul de voluntari Vă Ajutăm
-              din Dej. De atunci grupul a devenit asociație
-              {memberCount > 0 ? <> și a ajuns la {withDe(memberCount, "membri")}</> : null}.
-            </p>
-            <p>
-              {projectCount > 0 ? <>Până acum am pornit {withDe(projectCount, "proiecte")} </> : <>Facem proiecte </>}
-              de educație, sănătate și sprijin pentru familiile din Dej și din împrejurimi, cu
-              ajutorul a zeci de sponsori și parteneri locali.
-            </p>
-            <div className="text-links">
-              <Link href="/despre-noi">Despre noi și echipa</Link>
-              <Link href="/motive">5 motive să ne susții</Link>
+      {/* 7. Partners and funders */}
+      {partners.length > 0 ? (
+        <section className="home-partners" aria-labelledby="home-partners-title">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 id="home-partners-title" className="section-title">
+                Parteneri și finanțatori
+              </h2>
+              <Link className="section-more" href="/parteneri">
+                Toți partenerii
+              </Link>
             </div>
+            <ul className="partner-grid">
+              {partners.map((row) => (
+                <SponsorTile key={row.id} row={row} />
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
-
-      <section className="home-help" aria-labelledby="home-help-title">
-        <div className="section-inner">
-          <h2 id="home-help-title" className="section-title">
-            Cum poți ajuta
-          </h2>
-          <div className="help-grid">
-            <Link className="help-tile help-tile--main" href="/cum-pot-ajuta#formular-230">
-              <span className="help-tile-figure" aria-hidden>
-                3,5%
-              </span>
-              <span className="help-tile-title">din impozitul tău poate ajunge la noi</span>
-              <span className="help-tile-text">
-                Completezi Formularul 230 online, în cam un minut. Nu plătești nimic în plus, iar noi
-                ne ocupăm de depunere.
-              </span>
-              <span className="help-tile-link">Completează formularul</span>
-            </Link>
-            <Link className="help-tile" href="/cum-pot-ajuta#donez">
-              <span className="help-tile-title">Donează</span>
-              <span className="help-tile-text">
-                Cu cardul, o dată sau recurent, ori prin transfer bancar, BT Pay, Revolut sau PayPal.
-              </span>
-              <span className="help-tile-link">Alege suma</span>
-            </Link>
-            <Link className="help-tile" href="/cum-pot-ajuta#companii">
-              <span className="help-tile-title">Pentru companii</span>
-              <span className="help-tile-text">
-                Firma ta poate direcționa 20% din impozitul pe profit printr-un contract de
-                sponsorizare.
-              </span>
-              <span className="help-tile-link">Vezi pașii</span>
-            </Link>
-            <Link className="help-tile" href="/cum-pot-ajuta#voluntar">
-              <span className="help-tile-title">Fii voluntar</span>
-              <span className="help-tile-text">
-                Scrie-ne și te chemăm la următoarea acțiune.
-              </span>
-              <span className="help-tile-link">Alătură-te</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <section id="newsletter" className="newsletter-band">
         <div className="section-inner newsletter-inner">

@@ -2,7 +2,7 @@ import { cachedMediaUrl } from "@/lib/cached-media-url";
 import { mediaAt } from "@/lib/media-variants";
 import type { SponsorPartner } from "@/lib/types";
 
-function SponsorTile({ row }: { row: SponsorPartner }) {
+export function SponsorTile({ row }: { row: SponsorPartner }) {
   const inner = (
     <>
       <span className="partner-logo">

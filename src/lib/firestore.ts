@@ -115,11 +115,21 @@ function docToProject(id: string, data: DocumentData): Project {
     title: String(data.title ?? ""),
     content: String(data.content ?? ""),
     type: (data.type as string) ?? "p",
+    order: parseOrder(data.order ?? data.sortOrder),
     thumbnailUrl: typeof thumb === "string" && thumb.trim() !== "" ? thumb : null,
     galleryUrls: Array.isArray(gallery)
       ? gallery.filter((u): u is string => typeof u === "string")
       : [],
   };
+}
+
+function parseOrder(raw: unknown): number | null {
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = Number.parseFloat(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
 }
 
 function pickNonEmptyString(...candidates: unknown[]): string {

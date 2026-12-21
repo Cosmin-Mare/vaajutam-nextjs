@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 export const NAV_LINKS: { href: string; label: string }[] = [
   { href: "/despre-noi", label: "Despre noi" },
   { href: "/proiecte", label: "Proiecte" },
+  { href: "/centrul-armonia", label: "Centrul ARMONIA" },
   { href: "/noutati", label: "Noutăți" },
   { href: "/parteneri", label: "Parteneri" },
   { href: "/motive", label: "Motive să ajuți" },
