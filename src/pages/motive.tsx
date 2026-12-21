@@ -9,30 +9,35 @@ const items = [
     text: "Contribuția ta are un impact durabil, susținând proiecte și inițiative care aduc schimbări reale.",
     img: "/images/motive/impact-donare-sange.webp",
     alt: "Voluntari la o zi de donare de sânge din proiectul „Împreună dăruim viață”",
+    caption: "Zi de donare de sânge, „Împreună dăruim viață”",
   },
   {
     title: "Transparență și responsabilitate",
     text: "Ne angajăm să fim transparenți în utilizarea resurselor primite.",
     img: "/images/motive/transparenta-rechizite.webp",
     alt: "Voluntare cumpărând rechizite pentru campania Înapoi la școală",
+    caption: "Cumpărături pentru campania „Înapoi la școală”",
   },
   {
     title: "Solidaritate în comunitate",
     text: "Prin sprijinirea asociației noastre, te alături unei comunități de oameni care împărtășesc aceleași valori.",
     img: "/images/motive/solidaritate-ucraina.webp",
     alt: "Voluntari descărcând ajutoare pentru refugiații din Ucraina",
+    caption: "Ajutoare pentru refugiații din Ucraina",
   },
   {
     title: "Proiecte inovatoare",
     text: "Susținem proiecte inovatoare și soluții creative pentru comunitatea noastră.",
     img: "/images/motive/proiecte-laptopuri.webp",
     alt: "Laptopuri pentru copii, din proiectul „Vreau să am un viitor”",
+    caption: "Laptopuri pentru copii, „Vreau să am un viitor”",
   },
   {
     title: "Recunoștință și recompense",
     text: "În semn de recunoștință pentru sprijinul tău, ne străduim să oferim beneficii pentru susținători.",
     img: "/images/motive/recunostinta-gala.webp",
     alt: "Invitați la Gala Asociației Vă Ajutăm din Dej, decembrie 2023",
+    caption: "Gala asociației, decembrie 2023",
   },
 ];
 
@@ -58,21 +63,33 @@ export default function MotivePage() {
       />
       <section className="reasons">
         <ol className="reasons-list">
-          {items.map((m) => (
+          {items.map((m, i) => (
             <li className="reason" key={m.title}>
               <div className="reason-photo">
                 <img
                   src={m.img}
                   srcSet={`${m.img.replace(".webp", "-640.webp")} 640w, ${m.img} 1200w`}
-                  sizes="(max-width: 760px) 100vw, 560px"
+                  sizes={
+                    i < 2
+                      ? "(max-width: 600px) 100vw, (max-width: 1240px) 50vw, 600px"
+                      : i === items.length - 1
+                        ? "(max-width: 900px) 100vw, (max-width: 1240px) 33vw, 390px"
+                        : "(max-width: 600px) 100vw, (max-width: 900px) 50vw, (max-width: 1240px) 33vw, 390px"
+                  }
                   alt={m.alt}
-                  loading="lazy"
+                  loading={i < 2 ? "eager" : "lazy"}
                   decoding="async"
                 />
               </div>
               <div className="reason-text">
-                <h2>{m.title}</h2>
-                <p>{m.text}</p>
+                <span className="reason-number" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <h2>{m.title}</h2>
+                  <p>{m.text}</p>
+                  <p className="reason-caption">În fotografie: {m.caption}</p>
+                </div>
               </div>
             </li>
           ))}

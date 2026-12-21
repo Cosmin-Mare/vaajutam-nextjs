@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CONTACT_EMAIL } from "@/lib/site-contact";
 import { useHydrated } from "@/lib/use-hydrated";
 
 type Status = "idle" | "submitting" | "success" | "error";
@@ -11,49 +12,51 @@ function web3formsAccessKey(): string {
   return (process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "").trim();
 }
 
-type Web3FormsResult = {
-  success?: boolean;
-  message?: string;
-  body?: { message?: string };
-};
+type Web3FormsResult = { success?: boolean };
+
+const SEND_FAILED = "Mesajul nu a fost trimis. Încearcă din nou sau scrie-ne direct la";
 
 export function ContactForm() {
   const hydrated = useHydrated();
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [validated, setValidated] = useState(false);
   const keyConfigured = web3formsAccessKey().length > 0;
+  const locked = status === "submitting" || !keyConfigured;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    if (!form.checkValidity()) {
-      form.classList.add("was-validated");
-      return;
-    }
-
-    const accessKey = web3formsAccessKey();
-    if (!accessKey) {
-      setErrorMsg(
-        "Formularul nu este configurat (lipsește cheia Web3Forms). Folosiți adresa de e-mail din stânga."
-      );
-      setStatus("error");
-      return;
-    }
-
-    setStatus("submitting");
-    setErrorMsg(null);
-
     const fd = new FormData(form);
     const name = String(fd.get("name") ?? "").trim();
     const email = String(fd.get("email") ?? "").trim();
     const message = String(fd.get("message") ?? "").trim();
     const telefon = String(fd.get("telefon") ?? "").trim();
 
-    if (!name || !email || !message) {
-      setErrorMsg("Completați numele, e-mailul și mesajul.");
-      setStatus("error");
+    // A name or message made only of spaces passes `required`; treat it as empty.
+    for (const field of ["name", "message"] as const) {
+      const el = form.elements.namedItem(field) as HTMLInputElement | HTMLTextAreaElement;
+      el.setCustomValidity(String(fd.get(field) ?? "").trim() ? "" : "empty");
+    }
+    if (!form.checkValidity()) {
+      setValidated(true);
+      setErrorMsg(null);
+      setStatus("idle");
+      form.querySelector<HTMLElement>(":invalid")?.focus();
       return;
     }
+
+    const accessKey = web3formsAccessKey();
+    if (!accessKey) return;
+
+    // Filled only by bots: the field is hidden from people. Pretend it worked.
+    if (fd.get("botcheck")) {
+      setStatus("success");
+      return;
+    }
+
+    setStatus("submitting");
+    setErrorMsg(null);
 
     const payload: Record<string, string> = {
       access_key: accessKey,
@@ -80,76 +83,57 @@ export function ContactForm() {
 
       if (r.ok && data.success) {
         setStatus("success");
-        form.reset();
-        form.classList.remove("was-validated");
+        setValidated(false);
         return;
       }
 
-      const apiMsg = data.message ?? data.body?.message;
-      if (r.status === 429) {
-        setErrorMsg("Prea multe încercări. Încercați mai târziu.");
-      } else if (apiMsg) {
-        setErrorMsg(apiMsg);
-      } else {
-        setErrorMsg(
-          "Nu am putut trimite mesajul. Încercați din nou sau scrieți-ne direct la e-mail."
-        );
-      }
+      setErrorMsg(
+        r.status === 429
+          ? "Prea multe încercări într-un timp scurt. Încearcă din nou peste câteva minute sau scrie-ne direct la"
+          : SEND_FAILED
+      );
       setStatus("error");
     } catch {
-      setErrorMsg("Eroare de rețea. Încercați din nou.");
+      setErrorMsg(
+        "Mesajul nu a plecat: verifică conexiunea la internet și încearcă din nou, sau scrie-ne direct la"
+      );
       setStatus("error");
     }
   }
 
   if (status === "success") {
     return (
-      <div className="contact-form contact-form-panel">
-        <h2 className="projects-title contact-form-heading">Mesaj trimis</h2>
-        <p className="contact-form-intro mb-0" role="status">
-          Vă mulțumim — vă vom răspunde cât putem de curând.
-        </p>
-        <button
-          type="button"
-          className="btn btn-outline-secondary mt-3"
-          onClick={() => {
-            setStatus("idle");
-            setErrorMsg(null);
-          }}
-        >
+      <div className="contact-form-panel contact-form-panel--sent" role="status">
+        <h2 className="contact-form-heading" tabIndex={-1} ref={(el) => el?.focus()}>
+          Mesaj trimis
+        </h2>
+        <p>Mulțumim! Îți răspundem pe e-mail cât de curând putem.</p>
+        <button type="button" className="btn-va btn-va-outline" onClick={() => setStatus("idle")}>
           Trimite alt mesaj
         </button>
       </div>
     );
   }
 
-  const req = <span className="text-muted fw-normal">(obligatoriu)</span>;
-  const opt = <span className="text-muted fw-normal">(opțional)</span>;
+  const optional = <span className="contact-optional">(opțional)</span>;
+  const mailLink = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
   return (
-    <div className="contact-form contact-form-panel">
-      <h2 className="projects-title contact-form-heading">Scrie-ne un mesaj</h2>
+    <div className="contact-form-panel">
+      <h2 className="contact-form-heading">Scrie-ne un mesaj</h2>
       {!keyConfigured ? (
-        <p className="text-secondary mb-3" role="status">
-          Formularul online nu este încă activat. Ne puteți scrie la adresa de e-mail din stânga.
+        <p className="contact-form-notice" role="status">
+          Formularul nu este disponibil acum. Scrie-ne la {mailLink} sau sună-ne.
         </p>
       ) : null}
-      {keyConfigured ? (
-        <p className="contact-form-intro mb-3 mb-lg-4">
-          Ne bucurăm să primim vești de la voi. Etichetele (obligatoriu) și (opțional) de la fiecare
-          câmp arată ce trebuie completat; dacă ne lași un număr de telefon, uneori e mai ușor să
-          revenim.
-        </p>
-      ) : null}
-      {errorMsg ? (
-        <p className="text-danger mb-3" role="alert">
-          {errorMsg}
-        </p>
-      ) : null}
-      <form className="row g-3 needs-validation" onSubmit={onSubmit} noValidate>
-        <div className="col-12">
+      <form
+        className={`contact-form${validated ? " was-validated" : ""}`}
+        onSubmit={onSubmit}
+        noValidate
+      >
+        <div className="contact-field">
           <label htmlFor="contact-name" className="form-label">
-            Nume {req}
+            Nume
           </label>
           <input
             type="text"
@@ -158,66 +142,80 @@ export function ContactForm() {
             name="name"
             required
             maxLength={200}
-            disabled={status === "submitting" || !keyConfigured}
+            disabled={locked}
             autoComplete="name"
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
           />
-          <div className="invalid-feedback">Introduceți numele.</div>
+          <div className="invalid-feedback">Scrie-ți numele.</div>
         </div>
-        <div className="col-12">
-          <label htmlFor="contact-email" className="form-label">
-            Email {req}
-          </label>
-          <input
-            type="email"
-            className="form-control"
-            id="contact-email"
-            name="email"
-            required
-            maxLength={254}
-            disabled={status === "submitting" || !keyConfigured}
-            autoComplete="email"
-          />
-          <div className="invalid-feedback">Introduceți o adresă de e-mail validă.</div>
+        <div className="contact-field-row">
+          <div className="contact-field">
+            <label htmlFor="contact-email" className="form-label">
+              E-mail
+            </label>
+            <input
+              type="email"
+              className="form-control"
+              id="contact-email"
+              name="email"
+              required
+              maxLength={254}
+              disabled={locked}
+              autoComplete="email"
+              inputMode="email"
+            />
+            <div className="invalid-feedback">
+              Scrie o adresă de e-mail validă, ca să îți putem răspunde.
+            </div>
+          </div>
+          <div className="contact-field">
+            <label htmlFor="contact-tel" className="form-label">
+              Telefon {optional}
+            </label>
+            <input
+              type="tel"
+              className="form-control"
+              id="contact-tel"
+              name="telefon"
+              maxLength={40}
+              disabled={locked}
+              autoComplete="tel"
+              inputMode="tel"
+            />
+          </div>
         </div>
-        <div className="col-12">
-          <label htmlFor="contact-tel" className="form-label">
-            Număr de telefon {opt}
-          </label>
-          <input
-            type="tel"
-            className="form-control"
-            id="contact-tel"
-            name="telefon"
-            maxLength={40}
-            disabled={status === "submitting" || !keyConfigured}
-            autoComplete="tel"
-          />
-        </div>
-        <div className="col-12">
+        <div className="contact-field">
           <label htmlFor="contact-message" className="form-label">
-            Mesaj {req}
+            Mesaj
           </label>
           <textarea
             className="form-control"
             id="contact-message"
             name="message"
-            rows={5}
+            rows={6}
             required
             maxLength={10000}
-            disabled={status === "submitting" || !keyConfigured}
+            disabled={locked}
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
           />
-          <div className="invalid-feedback">Scrieți mesajul.</div>
+          <div className="invalid-feedback">Scrie mesajul.</div>
         </div>
-        <div className="col-12">
-          <button
-            type="submit"
-            className="btn btn-primary-pink-round"
-            style={{ width: "100%", fontSize: 20 }}
-            disabled={!hydrated || status === "submitting" || !keyConfigured}
-          >
-            {status === "submitting" ? "Se trimite…" : "Trimite"}
-          </button>
-        </div>
+        <input
+          type="checkbox"
+          name="botcheck"
+          className="contact-botcheck"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
+        {errorMsg ? (
+          <p className="contact-form-error" role="alert">
+            {errorMsg} {mailLink}.
+          </p>
+        ) : null}
+        <button type="submit" className="btn-va contact-submit" disabled={!hydrated || locked}>
+          {status === "submitting" ? "Se trimite…" : "Trimite mesajul"}
+        </button>
       </form>
     </div>
   );

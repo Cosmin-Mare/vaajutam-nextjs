@@ -1305,52 +1305,97 @@ a:hover {
 }
 
 /* ---------- Motive ---------- */
+/* Five reasons on one board: two wide tiles, then three. The list is numbered
+   because the page title counts them. */
 .reasons {
   max-width: var(--va-max);
   margin: 0 auto;
-  padding: clamp(3rem, 7vw, 5rem) var(--va-gutter) 1rem;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--va-gutter) clamp(2.5rem, 6vw, 4.5rem);
 }
 .reasons-list {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
-  gap: clamp(3rem, 8vw, 6rem);
+  grid-template-columns: repeat(6, 1fr);
+  gap: clamp(2.5rem, 5vw, 3.75rem) clamp(1.25rem, 3vw, 2.25rem);
 }
 .reason {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(1.5rem, 5vw, 4.5rem);
-  align-items: center;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
 }
-.reason:nth-child(even) .reason-photo {
-  order: 2;
+.reason:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.reason-photo {
+  border-radius: var(--va-radius-lg);
+  overflow: hidden;
 }
 .reason-photo img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: var(--va-radius-lg);
+}
+.reason:nth-child(-n + 2) .reason-photo img {
+  aspect-ratio: 3 / 2;
+}
+.reason-text {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.9rem;
+  align-items: start;
+}
+.reason-number {
+  font-family: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
+  font-size: clamp(2.6rem, 4.5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 0.85;
+  color: var(--va-magenta);
+  min-width: 1.1ch;
 }
 .reason-text h2 {
-  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.12;
   color: var(--va-plum);
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
 }
 .reason-text p {
-  font-size: 1.25rem;
+  font-size: 1.0625rem;
   color: var(--va-text);
-  max-width: 40ch;
+  max-width: 44ch;
   margin: 0;
 }
-@media (max-width: 760px) {
-  .reason {
-    grid-template-columns: 1fr;
+.reason-text .reason-caption {
+  font-size: 0.9rem;
+  color: var(--va-muted);
+  margin-top: 0.6rem;
+}
+@media (max-width: 900px) {
+  .reason,
+  .reason:nth-child(-n + 2) {
+    grid-column: span 3;
   }
-  .reason:nth-child(even) .reason-photo {
-    order: 0;
+  .reason:last-child {
+    grid-column: 1 / -1;
+  }
+  .reason:last-child .reason-photo img {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (max-width: 600px) {
+  .reason,
+  .reason:nth-child(-n + 2),
+  .reason:last-child {
+    grid-column: 1 / -1;
+  }
+  .reason .reason-photo img,
+  .reason:last-child .reason-photo img {
+    aspect-ratio: 3 / 2;
   }
 }
 
@@ -1665,31 +1710,164 @@ a:hover {
 }
 
 /* ---------- Contact ---------- */
+/* The form is the page's main job, so it gets the card; the direct ways to
+   reach us sit beside it as a plain list. */
 .contact-page {
   background: none !important;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--va-gutter) clamp(3rem, 7vw, 5rem);
 }
-.contact-panel {
-  border-radius: var(--va-radius-lg) !important;
-  border: 2px solid var(--va-blush-line) !important;
-  box-shadow: none !important;
+.contact-layout {
+  max-width: calc(var(--va-max) - 2 * var(--va-gutter));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
 }
-.contact-panel-title {
-  font-size: 1.4rem;
-  font-weight: 700;
+.contact-form-panel {
+  border: 2px solid var(--va-blush-line);
+  border-radius: var(--va-radius-lg);
+  box-shadow: 0 30px 60px -40px rgba(46, 11, 32, 0.35);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--va-white);
+}
+.contact-form-heading,
+.contact-aside-title {
+  font-size: clamp(1.5rem, 3vw, 1.9rem) !important;
+  font-weight: 800;
+  color: var(--va-plum) !important;
+  margin: 0 0 1.25rem !important;
+}
+.contact-form-heading:focus {
+  outline: none;
+}
+.contact-form {
+  display: grid;
+  gap: 1.1rem;
+}
+.contact-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+}
+.contact-field {
+  min-width: 0;
+}
+.contact-form .form-label {
+  font-weight: 600;
   color: var(--va-plum);
-  margin-bottom: 1rem;
+  margin-bottom: 0.35rem;
 }
-.contact-detail-label {
-  text-transform: none !important;
-  letter-spacing: 0 !important;
-  font-size: 0.95rem !important;
-  color: var(--va-muted) !important;
+.contact-optional {
+  font-weight: 400;
+  color: var(--va-muted);
+}
+.contact-form .form-control {
+  min-height: 50px;
+  border-radius: var(--va-radius-sm);
+  border: 2px solid #eadde3;
+  font-size: 1.05rem;
+}
+.contact-form textarea.form-control {
+  min-height: 9.5rem;
+  resize: vertical;
+}
+.contact-form .form-control:focus {
+  border-color: var(--va-magenta);
+  box-shadow: 0 0 0 4px rgba(203, 0, 105, 0.12);
+}
+.contact-form.was-validated .form-control:invalid {
+  border-color: #dc3545;
+}
+.contact-form.was-validated .form-control:invalid:focus {
+  box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.15);
+}
+/* Only mistakes are marked: a green tick on every field adds noise here. */
+.contact-form.was-validated .form-control:valid {
+  border-color: #eadde3;
+  background-image: none;
+  padding-right: 0.75rem;
+}
+.contact-form.was-validated .form-control:valid:focus {
+  border-color: var(--va-magenta);
+  box-shadow: 0 0 0 4px rgba(203, 0, 105, 0.12);
+}
+.contact-form .invalid-feedback {
+  font-size: 0.95rem;
+  color: #b02a37;
+}
+.contact-botcheck {
+  display: none;
+}
+.contact-submit {
+  width: 100%;
+  font-size: 1.1rem;
+}
+.contact-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.contact-form-notice,
+.contact-form-error {
+  border-radius: var(--va-radius-sm);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1.1rem;
+  background: var(--va-blush);
+  color: var(--va-text);
+}
+.contact-form-error {
+  margin: 0;
+  background: #fdecee;
+  color: #842029;
+}
+.contact-form-panel--sent {
+  background: var(--va-blush);
+}
+.contact-form-panel--sent p {
+  margin: 0 0 1.25rem;
+}
+
+.contact-aside {
+  padding-top: clamp(0rem, 2vw, 1.5rem);
+}
+.contact-list {
+  margin: 0 0 1.75rem;
+}
+.contact-list > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--va-blush-line);
+}
+.contact-list > div:last-child {
+  border-bottom: 1px solid var(--va-blush-line);
+}
+.contact-list dt {
+  font-weight: 400;
+  color: var(--va-muted);
+}
+.contact-list dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--va-plum);
+  overflow-wrap: anywhere;
 }
 .contact-map-wrap {
   border-radius: var(--va-radius) !important;
+  box-shadow: none !important;
+  border: 2px solid var(--va-blush-line);
 }
-.contact-form-heading {
-  color: var(--va-plum) !important;
+@media (max-width: 860px) {
+  .contact-layout {
+    grid-template-columns: 1fr;
+  }
+}
+/* Stack e-mail and phone on phones, and while the form shares a narrow row. */
+@media (max-width: 480px), (min-width: 861px) and (max-width: 1040px) {
+  .contact-field-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Form 230 privacy notice */
