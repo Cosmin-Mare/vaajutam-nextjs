@@ -85,6 +85,8 @@ export default function ParteneriPage(props: Props) {
           <CtaBand
             title="Firma ta poate fi următoarea"
             text="Prin sponsorizare, 20% din impozitul pe profit poate ajunge la copiii din Dej, fără niciun cost pentru companie."
+            primary={{ href: "/cum-pot-ajuta#companii", label: "Vezi pașii sponsorizării" }}
+            secondary={{ href: "/contact", label: "Scrie-ne" }}
           />
         </>
       )}

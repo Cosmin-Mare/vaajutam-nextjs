@@ -84,7 +84,7 @@ export default function ProiectePage({ actual, recurrent, past }: Props) {
         }
       />
       <ProjectBlock title="În desfășurare" note="ce facem acum" list={actual} />
-      <ProjectBlock title="Recurente" note="le repetăm în fiecare an" list={recurrent} />
+      <ProjectBlock title="Recurente" note="le reluăm periodic" list={recurrent} />
       <ProjectBlock title="Încheiate" note="proiecte duse la capăt" list={past} />
       <CtaBand />
     </>

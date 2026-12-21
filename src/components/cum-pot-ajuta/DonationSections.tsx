@@ -77,7 +77,7 @@ export function DonationSections() {
                 id="flexCheckDefault"
               />
               <label className="form-check-label" htmlFor="flexCheckDefault">
-                Vreau să donez lunar
+                Donație recurentă
               </label>
             </div>
             <div className="donate-amounts">

@@ -140,7 +140,12 @@ export default function DespreNoiPage({ council, notCouncil }: Props) {
           ) : null}
         </div>
       </section>
-      <CtaBand title="Vrei să fii unul dintre noi?" text="Ne bucurăm de fiecare om nou care vine la o acțiune. Scrie-ne sau susține-ne prin Formularul 230." />
+      <CtaBand
+        title="Vrei să fii unul dintre noi?"
+        text="Ne bucurăm de fiecare om nou care vine la o acțiune. Scrie-ne și te anunțăm când avem nevoie de ajutor."
+        primary={{ href: "/cum-pot-ajuta#voluntar", label: "Fii voluntar" }}
+        secondary={{ href: "/cum-pot-ajuta#formular-230", label: "Formularul 230" }}
+      />
     </>
   );
 }

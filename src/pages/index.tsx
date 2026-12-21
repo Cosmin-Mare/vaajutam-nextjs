@@ -111,8 +111,7 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
             <Link className="help-tile" href="/cum-pot-ajuta#donez">
               <span className="help-tile-title">Donează</span>
               <span className="help-tile-text">
-                Cu cardul, o singură dată sau lunar, ori prin transfer bancar, BT Pay, Revolut sau
-                PayPal.
+                Cu cardul, o dată sau recurent, ori prin transfer bancar, BT Pay, Revolut sau PayPal.
               </span>
               <span className="help-tile-link">Alege suma</span>
             </Link>
