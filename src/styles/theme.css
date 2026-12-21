@@ -1374,8 +1374,14 @@ a:hover {
 .help-form-card .was-validated .form-control:valid:focus {
   box-shadow: 0 0 0 4px rgba(25, 135, 84, 0.15);
 }
-.help-form-card .f230-cnp-warn-field.is-valid {
+.help-form-card .f230-cnp-warn-field.is-valid,
+.help-form-card .was-validated .f230-cnp-warn-field.is-valid {
   border-color: #e0b84e;
+}
+/* A CNP with a bad checksum is still natively :valid; React's class wins. */
+.help-form-card .was-validated .form-control.is-invalid {
+  border-color: #dc3545;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
 }
 /* public/js/main.js can stop the submit before React sees it, so the GDPR
    message may not render; mark the unchecked box from the native state. */
