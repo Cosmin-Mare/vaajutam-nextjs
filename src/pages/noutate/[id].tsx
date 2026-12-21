@@ -75,10 +75,11 @@ export default function NoutatePage({ post, photos, thumbnail }: PageProps) {
   return (
     <>
       <SeoHead
-        title={`${post.title} | Noutăți | ${SITE_NAME}`}
+        title={`${excerptFromPlainText(post.title, 60)} | ${SITE_NAME}`}
         description={description}
         path={pagePath}
         ogImagePath={thumbnail}
+        ogImageAlt={post.title}
         ogType="article"
         articlePublishedTime={post.date}
       />

@@ -83,10 +83,11 @@ export default function ProiectPage({ project, photos, thumbnail }: PageProps) {
   return (
     <>
       <SeoHead
-        title={`${project.title} | Proiect | ${SITE_NAME}`}
+        title={`${excerptFromPlainText(project.title, 60)} | ${SITE_NAME}`}
         description={description}
         path={pagePath}
         ogImagePath={thumbnail}
+        ogImageAlt={project.title}
       />
       <Head>
         <script

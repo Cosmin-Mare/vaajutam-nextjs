@@ -8,6 +8,19 @@ export const SITE_NAME = "Vă ajutăm din Dej";
 export const DEFAULT_DESCRIPTION =
   "Asociația Vă Ajutăm din Dej — proiecte sociale, educație și sănătate în comunitate. Donează sau voluntariat în Dej, județul Cluj.";
 
+/** The card shown when a page is shared and has no photo of its own (1200×630 JPEG). */
+export const SOCIAL_IMAGE = {
+  path: "/images/social-card.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Voluntarii asociației Vă Ajutăm din Dej, în veste roz, lângă textul „Împreună dăruim zâmbete”",
+};
+
+/** False on Vercel preview deployments, which search engines should not index. */
+export function isIndexableDeployment(): boolean {
+  return process.env.VERCEL_ENV !== "preview";
+}
+
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
   if (raw) return raw;
@@ -54,7 +67,7 @@ export function organizationJsonLd() {
     alternateName: SITE_NAME,
     url,
     logo: absoluteUrl("/images/logo.png"),
-    image: absoluteUrl("/images/logo.png"),
+    image: absoluteUrl(SOCIAL_IMAGE.path),
     description: DEFAULT_DESCRIPTION,
     sameAs: ["https://www.facebook.com/VoluntariDejeni"],
     email: CONTACT_EMAIL,

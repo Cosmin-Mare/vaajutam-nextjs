@@ -1,5 +1,11 @@
 import Head from "next/head";
-import { absoluteUrl, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  absoluteUrl,
+  getSiteUrl,
+  isIndexableDeployment,
+  SITE_NAME,
+  SOCIAL_IMAGE,
+} from "@/lib/seo";
 
 export type SeoHeadProps = {
   title: string;
@@ -7,6 +13,8 @@ export type SeoHeadProps = {
   path: string;
   /** Path starting with `/` or absolute image URL for Open Graph. */
   ogImagePath?: string;
+  /** Describes a page's own share image; the default card has its own text. */
+  ogImageAlt?: string;
   ogType?: "website" | "article";
   articlePublishedTime?: string;
   articleModifiedTime?: string;
@@ -17,15 +25,20 @@ export function SeoHead({
   title,
   description,
   path,
-  ogImagePath = "/images/logo.png",
+  ogImagePath,
+  ogImageAlt,
   ogType = "website",
   articlePublishedTime,
   articleModifiedTime,
-  noindex,
+  noindex: pageNoindex,
 }: SeoHeadProps) {
+  // Preview deployments must never compete with the real site in search results.
+  const noindex = pageNoindex || !isIndexableDeployment();
   const canonicalPath = path.startsWith("/") ? path : `/${path}`;
   const canonical = `${getSiteUrl()}${canonicalPath === "/" ? "" : canonicalPath}`;
-  const ogImage = absoluteUrl(ogImagePath);
+  const usesCard = !ogImagePath;
+  const ogImage = absoluteUrl(ogImagePath ?? SOCIAL_IMAGE.path);
+  const imageAlt = usesCard ? SOCIAL_IMAGE.alt : ogImageAlt;
 
   return (
     <Head>
@@ -43,11 +56,20 @@ export function SeoHead({
       {!noindex ? <meta property="og:url" content={canonical} /> : null}
       <meta property="og:type" content={ogType} />
       <meta property="og:image" content={ogImage} />
+      {usesCard ? (
+        <>
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content={String(SOCIAL_IMAGE.width)} />
+          <meta property="og:image:height" content={String(SOCIAL_IMAGE.height)} />
+        </>
+      ) : null}
+      {imageAlt ? <meta property="og:image:alt" content={imageAlt} /> : null}
       <meta property="og:locale" content="ro_RO" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={ogImage} />
+      {imageAlt ? <meta name="twitter:image:alt" content={imageAlt} /> : null}
       {articlePublishedTime ? (
         <meta property="article:published_time" content={articlePublishedTime} />
       ) : null}

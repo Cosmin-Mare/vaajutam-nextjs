@@ -62,7 +62,6 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
         title={`${SITE_NAME} — asociație caritabilă în Dej, Cluj`}
         description={DEFAULT_DESCRIPTION}
         path="/"
-        ogImagePath="/images/carousel/landscape/carousel-img-1.webp"
       />
 
       <section className="home-hero">
