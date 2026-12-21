@@ -2,6 +2,8 @@ import type { GetStaticPaths, GetStaticProps } from "next";
 import Head from "next/head";
 import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { PhotoGallery } from "@/components/ui/PhotoGallery";
 import { resolveProjectGallery } from "@/lib/cms-media";
 import { splitPostContent } from "@/lib/content";
 import { getProjectById, loadProjects } from "@/lib/queries";
@@ -19,6 +21,11 @@ type ProjectProps = {
   title: string;
   content: string;
   type: string;
+};
+
+const PROJECT_KIND: Record<string, string> = {
+  a: "Proiect în desfășurare",
+  r: "Proiect recurent",
 };
 
 type PageProps = { project: ProjectProps; photos: string[]; thumbnail: string };
@@ -90,58 +97,27 @@ export default function ProiectPage({ project, photos, thumbnail }: PageProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(workLd) }}
         />
       </Head>
-      <section id="main">
-        <div className="col-12 d-flex justify-content-center pt-3">
-          <div className="col-10">
-            <h1 className="post-title projects-title">{project.title}</h1>
-          </div>
+      <article>
+        <header className="article-head">
+          <Link className="article-back" href="/proiecte">
+            Înapoi la proiecte
+          </Link>
+          <p className="article-meta">{PROJECT_KIND[project.type] ?? "Proiect încheiat"}</p>
+          <h1>{project.title}</h1>
+        </header>
+        <div className="article-cover">
+          <img src={thumbnail} alt="" fetchPriority="high" decoding="async" />
         </div>
-      </section>
-      <section className="post-content">
-        <div className="my-5">
-          <div className="col-lg-11 col-sm-11 col-10 mx-auto">
-            {contents.map((c, i) => (
-              <p className="lead mb-4" key={i}>
-                {c}
-              </p>
+        <div className="article-body">
+          {contents
+            .filter((c) => c.trim() !== "")
+            .map((c, i) => (
+              <p key={i}>{c}</p>
             ))}
-            <div className="d-grid gap-2 d-sm-flex post-button-container">
-              <Link
-                className="btn btn-primary-pink-round btn-lg px-4 gap-3 mx-5 mx-lg-0"
-                href="/cum-pot-ajuta#formular-230"
-              >
-                Cum poți ajuta
-              </Link>
-              <Link className="btn btn-secondary-pink btn-lg px-4 mx-5" href="/cum-pot-ajuta#donez">
-                Donează
-              </Link>
-            </div>
-          </div>
         </div>
-      </section>
-      <div className="header-wrapper photo">
-        <img
-          src={thumbnail}
-          className="d-block w-100 project-img"
-          id="carousel-img-1"
-          alt={`Imagine principală: ${project.title}`}
-          decoding="async"
-        />
-      </div>
-      <div className="photos-container">
-        <div className="photos">
-          {photos.map((p, i) => (
-            <div className="photo" key={p}>
-              <img
-                src={p}
-                alt={`${project.title} — fotografie ${i + 1}`}
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
+        <PhotoGallery photos={photos} title={project.title} />
+      </article>
+      <CtaBand title="Susține acest proiect" />
     </>
   );
 }

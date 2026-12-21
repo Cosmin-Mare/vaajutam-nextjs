@@ -17,7 +17,6 @@ export default function CumPotAjutaPage() {
       />
       <CumPotIntro />
       <CumPotAjutaForm />
-      <hr />
       <DonationSections />
     </>
   );

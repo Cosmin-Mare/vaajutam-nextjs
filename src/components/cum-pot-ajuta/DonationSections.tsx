@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useRef } from "react";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
@@ -57,177 +56,149 @@ export function DonationSections() {
 
   return (
     <>
-      <section id="donez">
-        <div className="px-4 my-5">
-          <Image
-            className="d-block mx-auto mb-4"
-            src="/images/logo.png"
-            alt=""
-            width={100}
-            height={100}
-          />
-          <h1 className="display-5 fw-bold text-body-emphasis projects-title text-center">
-            Împreună dăruim zâmbete 😊
-          </h1>
-          <div className="col-lg-10 mx-auto text-center mb-5 pb-5">
-            <p className="lead mb-4">
-              Bun venit pe Pagina de Donații, un loc special unde fiecare gest de
-              generozitate aduce un zâmbet și contribuie la modelarea unui viitor
-              mai luminos pentru comunitatea noastră.
+      <section id="donez" className="help-section">
+        <div className="section-inner">
+          <div className="help-section-head">
+            <h2 className="section-title">Donează</h2>
+            <p>
+              Fiecare donație ajunge în proiectele noastre din Dej: rechizite, alimente, cadouri de
+              sărbători și școli de vară pentru copii.
             </p>
-            <div className="donation-options-container">
-              <h2 className="display-5 fw-bold text-body-emphasis donation-subtitle">
-                Alege cu cat vrei sa contribui
-              </h2>
-              <div className="form-check recurent-form">
-                <input
-                  className="form-check-input recurent-check"
-                  ref={recurrentRef}
-                  type="checkbox"
-                  id="flexCheckDefault"
-                />
-                <label className="form-check-label" htmlFor="flexCheckDefault">
-                  Donație recurentă
-                </label>
-              </div>
+          </div>
+
+          <div className="donate-card">
+            <h3>Donează online cu cardul</h3>
+            <p className="donate-card-note">Plata se face sigur, prin Stripe, într-o pagină nouă.</p>
+            <div className="form-check recurent-form donate-recurring">
+              <input
+                className="form-check-input recurent-check"
+                ref={recurrentRef}
+                type="checkbox"
+                id="flexCheckDefault"
+              />
+              <label className="form-check-label" htmlFor="flexCheckDefault">
+                Vreau să donez lunar
+              </label>
+            </div>
+            <div className="donate-amounts">
               {[200, 100, 50, 25, 10].map((n) => (
                 <button
                   key={n}
                   type="button"
-                  className="btn btn-primary-pink-round donation-option"
+                  className="donate-amount"
                   onClick={() => redirectToDonationPage(n)}
                 >
-                  {n} RON
+                  {n} lei
                 </button>
               ))}
               <button
                 type="button"
-                className="btn btn-primary-pink-round donation-option"
+                className="donate-amount donate-amount--other"
                 onClick={() => redirectToDonationPage(-1)}
               >
                 Altă sumă
               </button>
             </div>
           </div>
-          <div className="col-sm-10 col-xl-12 mx-auto mx-xl-3" id="transfer">
-            <div className="external-donation-container">
-              <div>
-                <h1 className="display-5 fw-bold text-body-emphasis projects-title" style={{ fontSize: "2rem" }}>
-                  Doneaza prin transfer bancar
-                </h1>
-                <p className="lead mb-0">ASOCIAȚIA VĂ AJUTĂM DIN DEJ,</p>
-                <p className="lead mb-0">CIF: 42960042</p>
-                <p className="lead mb-0">Cont RON: RO37BTRLRONCRT0565463401</p>
-                <p className="lead mb-0">Cont EURO: RO84BTRLEURCRT0565463401</p>
-              </div>
-              <div>
-                <h1 className="display-5 fw-bold text-body-emphasis projects-title" style={{ fontSize: "2rem" }}>
-                  Doneaza prin BT Pay
-                </h1>
-                <p className="lead">
-                  <a href="tel:+40723290245">0723290245</a>
-                </p>
-              </div>
-              <div>
-                <h1 className="display-5 fw-bold text-body-emphasis projects-title" style={{ fontSize: "2rem" }}>
-                  Donează prin Revolut
-                </h1>
-                <button
-                  type="button"
-                  className="btn btn-primary-pink-round btn-lg external-payment-button"
-                  onClick={() => window.open("https://revolut.me/cristimare", "_blank")}
-                >
-                  Donează
-                </button>
-              </div>
-              <div>
-                <h1 className="display-5 fw-bold text-body-emphasis projects-title" style={{ fontSize: "2rem" }}>
-                  Donează prin Paypal
-                </h1>
-                <button
-                  type="button"
-                  className="btn btn-primary-pink-round btn-lg external-payment-button"
-                  onClick={() =>
-                    window.open("https://www.paypal.com/donate?hosted_button_id=9U6DZGHKFV2LE", "_blank")
-                  }
-                >
-                  Donează
-                </button>
-              </div>
+
+          <div className="donate-other" id="transfer">
+            <div className="donate-method">
+              <h3>Transfer bancar</h3>
+              <dl>
+                <dt>Beneficiar</dt>
+                <dd>Asociația Vă Ajutăm din Dej</dd>
+                <dt>CIF</dt>
+                <dd>42960042</dd>
+                <dt>Cont RON</dt>
+                <dd className="iban">RO37BTRLRONCRT0565463401</dd>
+                <dt>Cont EUR</dt>
+                <dd className="iban">RO84BTRLEURCRT0565463401</dd>
+              </dl>
+            </div>
+            <div className="donate-method">
+              <h3>BT Pay</h3>
+              <p>
+                Trimite la numărul <a href="tel:+40723290245">0723 290 245</a>.
+              </p>
+            </div>
+            <div className="donate-method">
+              <h3>Revolut</h3>
+              <a
+                className="btn-va btn-va-outline btn-va-sm"
+                href="https://revolut.me/cristimare"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Donează prin Revolut
+              </a>
+            </div>
+            <div className="donate-method">
+              <h3>PayPal</h3>
+              <a
+                className="btn-va btn-va-outline btn-va-sm"
+                href="https://www.paypal.com/donate?hosted_button_id=9U6DZGHKFV2LE"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Donează prin PayPal
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="companii">
-        <hr />
-        <div className="px-4 my-5">
-          <Image
-            className="d-block mx-auto mb-4"
-            src="/images/logo.png"
-            alt=""
-            width={100}
-            height={100}
-          />
-          <div className="col-lg-10 mx-auto">
-            <h1 className="display-5 fw-bold text-body-emphasis projects-title">Pentru companii</h1>
-            <p className="lead projects-title" style={{ fontSize: "1.2rem" }}>
-              DIRECȚIONEAZĂ 20% DIN IMPOZIT CĂTRE COPII, FĂRĂ NICIUN COST PENTRU TINE!
+      <section id="companii" className="help-section help-section--tint">
+        <div className="section-inner help-split">
+          <div>
+            <h2 className="section-title">Pentru companii</h2>
+            <p className="help-lead">
+              Direcționează 20% din impozit către copiii din Dej, fără niciun cost pentru firmă.
             </p>
-            <p className="lead">Este foarte simplu să te implici: 20% din impozitul pe profit sau venit
-              datorat statului poți direcționa fără niciun cost către Asociația Vă Ajutăm din Dej.
+            <p>
+              20% din impozitul pe profit sau pe venit datorat statului poate merge, prin
+              sponsorizare, către Asociația Vă Ajutăm din Dej.
             </p>
-            <p className="lead">Care sunt pașii sponsorizării?</p>
-            <ol>
-              <li>Calculați suma aferentă celor 20% din impozitul pe venit/profit al companiei, în
-                limita a 0,75% din cifra de afaceri
+          </div>
+          <div>
+            <h3 className="help-steps-title">Pașii sponsorizării</h3>
+            <ol className="help-steps">
+              <li>
+                Calculați suma: 20% din impozitul pe profit sau pe venit, în limita a 0,75% din
+                cifra de afaceri.
               </li>
               <li>
-                Desărcați și completați{" "}
+                Descărcați și completați{" "}
                 <a
                   target="_blank"
                   rel="noreferrer"
                   href="https://docs.google.com/document/d/1X6phA3AZVLeSxdtzyncSnLscWUiGPNXq/edit#heading=h.gjdgxs"
-                  style={{ fontSize: "1.3rem" }}
                 >
-                  Contractul de sponsorizare
+                  contractul de sponsorizare
                 </a>{" "}
-                în 2 exemplare și trimiteți-l la{" "}
-                <a href={`mailto:${CONTACT_EMAIL}`} style={{ fontSize: "1.3rem" }}>
-                  {CONTACT_EMAIL}
-                </a>
+                în două exemplare și trimiteți-l la{" "}
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
               </li>
               <li>
-                Efectuați plata prin{" "}
-                <a href="#transfer" style={{ fontSize: "1.3rem" }}>
-                  transfer bancar
-                </a>
-                .
+                Faceți plata prin <a href="#transfer">transfer bancar</a>.
               </li>
             </ol>
           </div>
         </div>
-        <hr />
       </section>
 
-      <section id="voluntar">
-        <div className="px-4 my-5 text-center">
-          <Image
-            className="d-block mx-auto mb-4"
-            src="/images/logo.png"
-            alt=""
-            width={100}
-            height={100}
-          />
-          <h1 className="display-5 fw-bold text-body-emphasis projects-title">Fii voluntar</h1>
-          <div className="col-lg-10 mx-auto mb-5 pb-5">
-            <p className="lead">
-              Dacă dorești să ne ajuți și să te alături echipei noastre de voluntari, te așteptăm
-              cu drag. Trimite-ne un e-mail la{" "}
-              <a href={`mailto:${CONTACT_EMAIL}`} style={{ fontSize: "1.3rem" }}>
-                {CONTACT_EMAIL}
-              </a>
+      <section id="voluntar" className="help-section">
+        <div className="section-inner help-split">
+          <div>
+            <h2 className="section-title">Fii voluntar</h2>
+            <p className="help-lead">
+              Vrei să te alături echipei noastre de voluntari? Te așteptăm cu drag.
             </p>
+          </div>
+          <div className="help-volunteer">
+            <p>Scrie-ne câteva rânduri despre tine și te anunțăm la următoarea acțiune.</p>
+            <a className="btn-va" href={`mailto:${CONTACT_EMAIL}`}>
+              Scrie-ne la {CONTACT_EMAIL}
+            </a>
           </div>
         </div>
       </section>

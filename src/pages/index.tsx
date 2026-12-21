@@ -1,10 +1,61 @@
-import { SeoHead } from "@/components/site/SeoHead";
-import { HomeCarousel } from "@/components/home/HomeCarousel";
-import { NewsletterSubscribeBlock } from "@/components/noutati/NewsletterSubscribeBlock";
-import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import type { GetStaticProps } from "next";
 import Link from "next/link";
+import { NewsletterSubscribeBlock } from "@/components/noutati/NewsletterSubscribeBlock";
+import { SeoHead } from "@/components/site/SeoHead";
+import { StoryCard } from "@/components/ui/StoryCard";
+import { cachedMediaUrl } from "@/lib/cached-media-url";
+import { CMS_MEDIA_FALLBACK } from "@/lib/cms-media";
+import { formatRoDate } from "@/lib/format-date";
+import { loadMembers, loadPosts, loadProjects } from "@/lib/queries";
+import { LIST_REVALIDATE } from "@/lib/revalidate";
+import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
-export default function HomePage() {
+type Teaser = { id: number; title: string; image: string; date?: string };
+
+type Props = {
+  posts: Teaser[];
+  projects: Teaser[];
+  memberCount: number;
+  projectCount: number;
+};
+
+export const getStaticProps: GetStaticProps<Props> = async () => {
+  const [posts, projects, members] = await Promise.all([loadPosts(), loadProjects(), loadMembers()]);
+  const latest = [...posts]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 3)
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
+      date: p.date instanceof Date ? p.date.toISOString() : String(p.date),
+    }));
+  const current = projects
+    .filter((p) => p.type === "a")
+    .slice(0, 2)
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
+    }));
+  return {
+    props: {
+      posts: latest,
+      projects: current,
+      memberCount: members.length,
+      projectCount: projects.length,
+    },
+    revalidate: LIST_REVALIDATE,
+  };
+};
+
+/** Romanian puts "de" between a number and its noun from 20 upwards ("45 de membri"). */
+function withDe(n: number, noun: string) {
+  const lastTwo = n % 100;
+  return lastTwo === 0 || lastTwo >= 20 ? `${n} de ${noun}` : `${n} ${noun}`;
+}
+
+export default function HomePage({ posts, projects, memberCount, projectCount }: Props) {
   return (
     <>
       <SeoHead
@@ -13,56 +64,155 @@ export default function HomePage() {
         path="/"
         ogImagePath="/images/carousel/landscape/carousel-img-1.webp"
       />
-      <HomeCarousel />
-      <section id="donate">
-        <div className="container d-flex button-container flex-wrap">
-          <Link className="btn btn-primary-pink btn-donate" href="/cum-pot-ajuta#donez">
-            Donează acum
-          </Link>
-          <Link className="btn btn-primary-teal" href="/noutati">
-            Noutăți
-          </Link>
-          <Link className="btn btn-primary-teal" href="/despre-noi">
-            Află mai multe
-          </Link>
-          <div className="motive-container">
-            <Link className="motive" href="/motive">
-              5 motive să donezi
+
+      <section className="home-hero">
+        <img
+          className="home-hero-photo"
+          src="/images/carousel/landscape/carousel-img-9.webp"
+          alt="Copii dansând la o activitate organizată de voluntarii Vă Ajutăm din Dej"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="home-hero-panel">
+          <p className="home-hero-name">Asociația Vă Ajutăm din Dej</p>
+          <h1>Împreună dăruim zâmbete</h1>
+          <p className="home-hero-text">
+            Suntem voluntari din Dej. Din 2020 organizăm școli de vară, campanii de rechizite și
+            cadouri, cursuri de prim ajutor și donări de sânge pentru oamenii din comunitatea noastră.
+          </p>
+          <div className="home-hero-actions">
+            <Link className="btn-va btn-va-light" href="/cum-pot-ajuta#formular-230">
+              Completează formularul 230
+            </Link>
+            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta#donez">
+              Donează
             </Link>
           </div>
         </div>
       </section>
-      <hr />
-      <section id="projects">
-        <section className="text-center container" id="call-to-action">
-          <div className="row pt-5">
-            <div className="col-lg-8 col-md-8 mx-auto">
-              <h2 className="fw-light projects-title">Proiectele noastre</h2>
-              <p className="lead text-body-secondary">
-                Suntem bucuroși să împărtășim cu voi inițiativele noastre, create cu
-                dragoste pentru a aduce schimbări pozitive în comunitatea noastră.
-              </p>
+
+      <section className="home-help" aria-labelledby="home-help-title">
+        <div className="section-inner">
+          <h2 id="home-help-title" className="section-title">
+            Cum poți ajuta
+          </h2>
+          <div className="help-grid">
+            <Link className="help-tile help-tile--main" href="/cum-pot-ajuta#formular-230">
+              <span className="help-tile-figure" aria-hidden>
+                3,5%
+              </span>
+              <span className="help-tile-title">din impozitul tău poate ajunge la noi</span>
+              <span className="help-tile-text">
+                Completezi Formularul 230 online, în cam un minut. Nu plătești nimic în plus, iar noi
+                ne ocupăm de depunere.
+              </span>
+              <span className="help-tile-link">Completează formularul</span>
+            </Link>
+            <Link className="help-tile" href="/cum-pot-ajuta#donez">
+              <span className="help-tile-title">Donează</span>
+              <span className="help-tile-text">
+                Cu cardul, o singură dată sau lunar, ori prin transfer bancar, BT Pay, Revolut sau
+                PayPal.
+              </span>
+              <span className="help-tile-link">Alege suma</span>
+            </Link>
+            <Link className="help-tile" href="/cum-pot-ajuta#companii">
+              <span className="help-tile-title">Pentru companii</span>
+              <span className="help-tile-text">
+                Firma ta poate direcționa 20% din impozitul pe profit printr-un contract de
+                sponsorizare.
+              </span>
+              <span className="help-tile-link">Vezi pașii</span>
+            </Link>
+            <Link className="help-tile" href="/cum-pot-ajuta#voluntar">
+              <span className="help-tile-title">Fii voluntar</span>
+              <span className="help-tile-text">
+                Scrie-ne și te chemăm la următoarea acțiune.
+              </span>
+              <span className="help-tile-link">Alătură-te</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-about">
+        <div className="section-inner home-about-inner">
+          <div className="home-about-photo">
+            <img
+              src="/images/carousel/landscape/carousel-img-1.webp"
+              alt="Voluntarii asociației, în veste roz, la o acțiune în Dej"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div className="home-about-text">
+            <h2 className="section-title">Cine suntem</h2>
+            <p>
+              În martie 2020, câțiva oameni de bine din Dej au pornit grupul de voluntari Vă Ajutăm
+              din Dej. De atunci grupul a devenit asociație
+              {memberCount > 0 ? <> și a ajuns la {withDe(memberCount, "membri")}</> : null}.
+            </p>
+            <p>
+              {projectCount > 0 ? <>Până acum am pornit {withDe(projectCount, "proiecte")} </> : <>Facem proiecte </>}
+              de educație, sănătate și sprijin pentru familiile din Dej și din împrejurimi, cu
+              ajutorul a zeci de sponsori și parteneri locali.
+            </p>
+            <div className="text-links">
+              <Link href="/despre-noi">Despre noi și echipa</Link>
+              <Link href="/motive">5 motive să ne susții</Link>
             </div>
           </div>
-          <div className="d-grid gap-2 d-sm-flex justify-content-sm-center py-5 pt-2">
-            <Link
-              className="btn btn-primary-pink-round btn-lg px-4 gap-3 mx-5"
-              href="/proiecte"
-            >
-              Proiectele noastre
-            </Link>
-            <Link className="btn btn-secondary-pink btn-lg px-4 mx-5" href="/noutati">
-              Noutăți
-            </Link>
+        </div>
+      </section>
+
+      {projects.length > 0 ? (
+        <section className="home-projects">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 className="section-title">Proiecte în desfășurare</h2>
+              <Link className="section-more" href="/proiecte">
+                Toate proiectele
+              </Link>
+            </div>
+            <div className="story-grid story-grid--2">
+              {projects.map((p) => (
+                <StoryCard key={p.id} href={`/proiect/${p.id}`} title={p.title} image={p.image} wide />
+              ))}
+            </div>
           </div>
         </section>
-      </section>
-      <section id="newsletter" className="py-5 bg-body-tertiary">
-        <div className="container text-center">
-          <h2 className="display-5 fw-light projects-title mb-3">Newsletter</h2>
-          <p className="lead text-body-secondary col-lg-8 mx-auto mb-4">
-            Fii la curent cu noutățile și proiectele noastre — abonează-te cu adresa de email.
-          </p>
+      ) : null}
+
+      {posts.length > 0 ? (
+        <section className="home-news">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 className="section-title">Noutăți</h2>
+              <Link className="section-more" href="/noutati">
+                Toate noutățile
+              </Link>
+            </div>
+            <div className="story-grid story-grid--3">
+              {posts.map((p) => (
+                <StoryCard
+                  key={p.id}
+                  href={`/noutate/${p.id}`}
+                  title={p.title}
+                  image={p.image}
+                  meta={p.date ? formatRoDate(p.date) : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section id="newsletter" className="newsletter-band">
+        <div className="section-inner newsletter-inner">
+          <div>
+            <h2 className="section-title">Newsletter</h2>
+            <p>Află primul când pornim o campanie nouă sau când avem nevoie de ajutor.</p>
+          </div>
           <NewsletterSubscribeBlock returnTo="/" />
         </div>
       </section>

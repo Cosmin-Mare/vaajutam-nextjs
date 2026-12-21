@@ -1,4 +1,5 @@
 import type { AppProps } from "next/app";
+import { Bricolage_Grotesque, Source_Sans_3 } from "next/font/google";
 import Head from "next/head";
 import Script from "next/script";
 import { Footer } from "@/components/site/Footer";
@@ -9,6 +10,19 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "@/styles/globals.css";
 import "@/styles/skeletons.css";
 import "@/styles/site.css";
+import "@/styles/theme.css";
+
+const displayFont = Bricolage_Grotesque({
+  subsets: ["latin", "latin-ext"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
+
+const bodyFont = Source_Sans_3({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "600", "700"],
+  display: "swap",
+});
 
 export default function App({ Component, pageProps }: AppProps) {
   const siteStructuredData = {
@@ -26,12 +40,12 @@ export default function App({ Component, pageProps }: AppProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData) }}
         />
       </Head>
-      <Script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
-        crossOrigin="anonymous"
-        strategy="afterInteractive"
-      />
+      <style jsx global>{`
+        :root {
+          --font-display: ${displayFont.style.fontFamily};
+          --font-body: ${bodyFont.style.fontFamily};
+        }
+      `}</style>
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=AW-11476948418"
         strategy="afterInteractive"
@@ -45,9 +59,14 @@ export default function App({ Component, pageProps }: AppProps) {
             gtag('event', 'conversion', { send_to: 'AW-11476948418/duUdCILElIoZEMKr0eAq' });
           `}
       </Script>
+      <a className="skip-link" href="#continut">
+        Sari la conținut
+      </a>
       <Header />
       <RouteProgress />
-      <Component {...pageProps} />
+      <main id="continut">
+        <Component {...pageProps} />
+      </main>
       <Footer />
     </>
   );

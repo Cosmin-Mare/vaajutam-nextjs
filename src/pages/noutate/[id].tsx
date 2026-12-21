@@ -2,7 +2,10 @@ import type { GetStaticPaths, GetStaticProps } from "next";
 import Head from "next/head";
 import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { PhotoGallery } from "@/components/ui/PhotoGallery";
 import { resolvePostGallery } from "@/lib/cms-media";
+import { formatRoDate } from "@/lib/format-date";
 import { splitPostContent } from "@/lib/content";
 import { getPostById, loadPosts } from "@/lib/queries";
 import { LIST_REVALIDATE } from "@/lib/revalidate";
@@ -88,61 +91,36 @@ export default function NoutatePage({ post, photos, thumbnail }: PageProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }}
         />
       </Head>
-      <section id="main">
-        <div
-          className="container-fluid carousel-container bg-white"
-          style={{ ["--bs-bg-opacity" as string]: 0.65 }}
-        >
-          <h1 className="post-title">{post.title}</h1>
+      <article>
+        <header className="article-head">
+          <Link className="article-back" href="/noutati">
+            Înapoi la noutăți
+          </Link>
+          <p className="article-meta">
+            <time dateTime={post.date}>{formatRoDate(post.date)}</time>
+          </p>
+          <h1>{post.title}</h1>
+        </header>
+        <div className="article-cover">
+          <img src={thumbnail} alt="" fetchPriority="high" decoding="async" />
         </div>
-        <img
-          src={thumbnail}
-          className="d-block w-100 header-img"
-          id="carousel-img-1"
-          alt={`Imagine articol: ${post.title}`}
-          fetchPriority="high"
-          decoding="async"
-        />
-      </section>
-      <section className="post-content">
-        <div className="my-5">
-          <div className="col-lg-11 col-sm-11 col-10 mx-auto">
-            {contents.map((c, i) => (
-              <p className="lead mb-4" key={i}>
-                {c}
-              </p>
+        <div className="article-body">
+          {contents
+            .filter((c) => c.trim() !== "")
+            .map((c, i) => (
+              <p key={i}>{c}</p>
             ))}
-            <div className="d-grid gap-2 d-sm-flex post-button-container">
-              <Link
-                className="btn btn-primary-pink-round btn-lg px-4 gap-3 mx-5 mx-lg-0 mx-md-0 mx-sm-0"
-                href="/cum-pot-ajuta#formular-230"
-              >
-                Cum poți ajuta
-              </Link>
-              <Link
-                className="btn btn-secondary-pink btn-lg px-4 mx-5"
-                href="/cum-pot-ajuta#donez"
-              >
-                Donează
-              </Link>
-            </div>
-          </div>
+          {post.link ? (
+            <p>
+              <a href={post.link} target="_blank" rel="noreferrer">
+                Vezi postarea pe Facebook
+              </a>
+            </p>
+          ) : null}
         </div>
-      </section>
-      <div className="photos-container">
-        <div className="photos">
-          {photos.map((p, i) => (
-            <div className="photo" key={p}>
-              <img
-                src={p}
-                alt={`${post.title} — fotografie ${i + 1}`}
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
+        <PhotoGallery photos={photos} title={post.title} />
+      </article>
+      <CtaBand />
     </>
   );
 }

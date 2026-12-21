@@ -1,5 +1,6 @@
 import { ContactForm } from "@/components/contact/ContactForm";
 import { SeoHead } from "@/components/site/SeoHead";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SITE_NAME } from "@/lib/seo";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
@@ -14,19 +15,20 @@ export default function ContactPage() {
         description={PAGE_DESCRIPTION}
         path="/contact"
       />
-      <section id="main" className="contact-page">
+      <PageHeader
+        title="Contact"
+        lead={
+          <p>
+            Ne găsești în Dej, pe Facebook sau ne poți scrie mai jos. Răspundem cât de repede putem.
+          </p>
+        }
+      />
+      <section className="contact-page">
         <div className="container py-4 py-lg-5">
-          <header className="contact-page-header text-center mx-auto mb-4 mb-lg-5">
-            <h1 className="projects-title contact-page-title mb-2">Contact</h1>
-            <p className="contact-page-lead text-muted mb-0">
-              Ne găsiți la Dej, pe rețelele sociale sau prin mesaj mai jos — vă răspundem cât de curând
-              putem.
-            </p>
-          </header>
 
           <div className="contact-grid">
             <div className="contact-panel contact-panel--info">
-              <h2 className="h5 text-uppercase letter-spacing-tight text-muted mb-3">Date de contact</h2>
+              <h2 className="contact-panel-title">Date de contact</h2>
               <div className="contact-text">
                 <div className="contact-detail">
                   <span className="contact-detail-label">Adresă</span>

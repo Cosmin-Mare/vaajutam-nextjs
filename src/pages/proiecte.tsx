@@ -1,7 +1,8 @@
 import type { GetStaticProps } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StoryCard } from "@/components/ui/StoryCard";
 import { cachedMediaUrl } from "@/lib/cached-media-url";
 import { CMS_MEDIA_FALLBACK } from "@/lib/cms-media";
 import { loadProjects } from "@/lib/queries";
@@ -34,55 +35,34 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
 
 function ProjectBlock({
   title,
+  note,
   list,
 }: {
   title: string;
+  note: string;
   list: Project[];
 }) {
   if (list.length === 0) return null;
   return (
-    <>
-      <div className="container px-4 py-4">
-        <h2 className="pb-2 border-bottom projects-title">{title}</h2>
-      </div>
-      <div className="album projects-album-wrapper">
-        <div className="container">
-          <div className="row row-cols-1 row-cols-md-2 g-5 actual-projects-album">
-            {list.map((project) => (
-              <div className="col" key={project.id}>
-                <div className="card shadow-sm">
-                  <Link className="post-img-link" href={`/proiect/${project.id}`}>
-                    <img
-                      src={cachedMediaUrl(project.thumbnailUrl) || CMS_MEDIA_FALLBACK}
-                      style={{ objectFit: "fill" }}
-                      alt={`Miniatură proiect: ${project.title}`}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </Link>
-                  <div className="card-body">
-                    <h2 className="card-text">{project.title}</h2>
-                    <div className="d-flex justify-content-between align-items-center">
-                      <div className="project-buttons">
-                        <Link
-                          className="btn btn-primary-pink-round"
-                          href="/cum-pot-ajuta#formular-230"
-                        >
-                          Cum poți ajuta
-                        </Link>
-                        <Link className="btn btn-secondary-pink" href="/cum-pot-ajuta#donez">
-                          Donează
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+    <section className="listing">
+      <div className="section-inner">
+        <div className="listing-head">
+          <h2 className="listing-title">{title}</h2>
+          <p className="listing-note">{note}</p>
+        </div>
+        <div className="story-grid story-grid--3">
+          {list.map((project) => (
+            <StoryCard
+              key={project.id}
+              href={`/proiect/${project.id}`}
+              title={project.title}
+              image={cachedMediaUrl(project.thumbnailUrl) || CMS_MEDIA_FALLBACK}
+              wide
+            />
+          ))}
         </div>
       </div>
-    </>
+    </section>
   );
 }
 
@@ -94,30 +74,19 @@ export default function ProiectePage({ actual, recurrent, past }: Props) {
         description={PAGE_DESCRIPTION}
         path="/proiecte"
       />
-      <section id="posts">
-        <h1 className="visually-hidden">Proiectele asociației {SITE_NAME}</h1>
-        <ProjectBlock title="Proiecte Actuale" list={actual} />
-        <div className="pt-3" />
-        <ProjectBlock title="Proiecte Recurente" list={recurrent} />
-        <div className="pt-3" />
-        <ProjectBlock title="Proiecte Trecute" list={past} />
-        <section className="px-4 my-5 text-center">
-          <Image
-            className="d-block mx-auto mb-4"
-            src="/images/logo.png"
-            alt="Logo Vă ajutăm din Dej"
-            width={100}
-            height={100}
-          />
-          <h2 className="display-5 fw-bold text-body-emphasis projects-title">Vă mulțumim</h2>
-          <p className="lead">Pentru sprijinul acordat proiectelor noastre.</p>
-          <div className="d-grid gap-2 d-sm-flex justify-content-sm-center">
-            <Link className="btn btn-primary-pink-round btn-lg px-4" href="/noutati">
-              Noutăți
-            </Link>
-          </div>
-        </section>
-      </section>
+      <PageHeader
+        title="Proiecte"
+        lead={
+          <p>
+            Școli de vară, rechizite, cadouri de sărbători, cursuri de prim ajutor și donări de
+            sânge. Fiecare proiect pornește de la o nevoie pe care am văzut-o în Dej.
+          </p>
+        }
+      />
+      <ProjectBlock title="În desfășurare" note="ce facem acum" list={actual} />
+      <ProjectBlock title="Recurente" note="le repetăm în fiecare an" list={recurrent} />
+      <ProjectBlock title="Încheiate" note="proiecte duse la capăt" list={past} />
+      <CtaBand />
     </>
   );
 }

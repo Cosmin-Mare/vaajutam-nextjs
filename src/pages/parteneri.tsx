@@ -3,6 +3,8 @@ import path from "node:path";
 import type { GetStaticProps } from "next";
 import { ParteneriGrids } from "@/components/parteneri/ParteneriGrids";
 import { SeoHead } from "@/components/site/SeoHead";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { isFirebaseConfigured } from "@/lib/firebase-admin";
 import { loadSponsorPartners } from "@/lib/queries";
 import { FRAGMENT_REVALIDATE, LIST_REVALIDATE } from "@/lib/revalidate";
@@ -13,7 +15,6 @@ type Props =
   | { mode: "static"; html: string }
   | {
       mode: "firebase";
-      introHtml: string;
       sponsors: SponsorPartner[];
       partners: SponsorPartner[];
     };
@@ -41,14 +42,12 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     return { props: { mode: "static" as const, html: staticHtml }, revalidate: FRAGMENT_REVALIDATE };
   }
 
-  const introHtml = fs.readFileSync(contentDir("parteneri-intro.html"), "utf8");
   const sponsors = rows.filter((r) => r.role === "sponsor");
   const partners = rows.filter((r) => r.role === "partner");
 
   return {
     props: {
       mode: "firebase" as const,
-      introHtml,
       sponsors,
       partners,
     },
@@ -67,12 +66,27 @@ export default function ParteneriPage(props: Props) {
       {props.mode === "static" ? (
         <div className="parteneri-legacy" dangerouslySetInnerHTML={{ __html: props.html }} />
       ) : (
-        <div className="parteneri-legacy">
-          <section id="main" className="">
-            <div dangerouslySetInnerHTML={{ __html: props.introHtml }} />
-            <ParteneriGrids sponsors={props.sponsors} partners={props.partners} />
-          </section>
-        </div>
+        <>
+          <PageHeader
+            title="Sponsori și parteneri"
+            lead={
+              <p>
+                Le mulțumim companiilor, instituțiilor și ONG-urilor care ne susțin. Fără ele, nimic
+                din ce am realizat până acum nu ar fi fost posibil.
+              </p>
+            }
+          >
+            <div className="text-links">
+              <a href="#sponsori">Sponsori ({props.sponsors.length})</a>
+              <a href="#parteneri">Parteneri ({props.partners.length})</a>
+            </div>
+          </PageHeader>
+          <ParteneriGrids sponsors={props.sponsors} partners={props.partners} />
+          <CtaBand
+            title="Firma ta poate fi următoarea"
+            text="Prin sponsorizare, 20% din impozitul pe profit poate ajunge la copiii din Dej, fără niciun cost pentru companie."
+          />
+        </>
       )}
     </>
   );

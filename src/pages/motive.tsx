@@ -1,6 +1,6 @@
-import Image from "next/image";
-import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SITE_NAME } from "@/lib/seo";
 
 const items = [
@@ -42,56 +42,31 @@ export default function MotivePage() {
         description={PAGE_DESCRIPTION}
         path="/motive"
       />
-      <section id="main">
-        <div
-          className="container-fluid carousel-container bg-white"
-          style={{ ["--bs-bg-opacity" as string]: 0.65 }}
-        >
-          <h1 className="header-title">5 Motive Să Ajuți</h1>
-        </div>
-        <img
-          src="/images/carousel/landscape/carousel-img-2.webp"
-          className="d-block w-100 header-img"
-          alt="Motive să ajuți comunitatea din Dej"
-          fetchPriority="high"
-          decoding="async"
-        />
-      </section>
-      <section id="motive">
-        <section className="pt-5 mt-5 motive-flex">
+      <PageHeader
+        title="5 motive să ajuți"
+        lead={
+          <p>
+            De ce merită să susții Vă Ajutăm din Dej, fie prin Formularul 230, o donație sau
+            câteva ore de voluntariat.
+          </p>
+        }
+      />
+      <section className="reasons">
+        <ol className="reasons-list">
           {items.map((m) => (
-            <div className="motiv" key={m.title}>
-              <div className="motiv-text">
-                <h1 className="fw-light projects-title">{m.title}</h1>
-                <p className="lead text-body-secondary">{m.text}</p>
+            <li className="reason" key={m.title}>
+              <div className="reason-photo">
+                <img src={m.img} alt="" loading="lazy" decoding="async" />
               </div>
-              <img src={m.img} alt={m.title} loading="lazy" decoding="async" />
-            </div>
+              <div className="reason-text">
+                <h2>{m.title}</h2>
+                <p>{m.text}</p>
+              </div>
+            </li>
           ))}
-        </section>
-        <section id="call-to-action">
-          <div className="px-4 my-5 text-center">
-            <Image
-              className="d-block mx-auto mb-4"
-              src="/images/logo.png"
-              alt="Logo Vă ajutăm din Dej"
-              width={100}
-              height={100}
-            />
-            <h1 className="display-5 fw-bold text-body-emphasis projects-title">
-              Ești gata să faci un bine?
-            </h1>
-            <div className="d-grid gap-2 d-sm-flex justify-content-sm-center">
-              <Link className="btn btn-primary-pink-round btn-lg px-4 gap-3 mx-5" href="/cum-pot-ajuta#formular-230">
-                Cum poți ajuta
-              </Link>
-              <Link className="btn btn-secondary-pink btn-lg px-4 mx-5" href="/cum-pot-ajuta#donez">
-                Donează
-              </Link>
-            </div>
-          </div>
-        </section>
+        </ol>
       </section>
+      <CtaBand title="Ești gata să faci un bine?" />
     </>
   );
 }

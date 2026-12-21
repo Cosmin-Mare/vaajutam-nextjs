@@ -44,28 +44,4 @@
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }
 
-/* Home: mirrors carousel area below hero titles */
-.home-carousel-skeleton {
-  position: relative;
-  width: 100%;
-  min-height: calc(100vh - 105px);
-  margin: 0;
-  background: #f8f9fa;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-}
 
-@media (min-width: 900px) {
-  .home-carousel-skeleton {
-    min-height: 93vh;
-  }
-}
-
-.home-carousel-skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 1.5rem 8% 1.5rem 8%;
-  background: linear-gradient(90deg, #e9ecef 0%, #f1f3f4 50%, #e9ecef 100%);
-  background-size: 200% 100%;
-  border-radius: 0.5rem;
-  animation: skeleton-pulse 1.2s ease-in-out infinite;
-}

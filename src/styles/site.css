@@ -140,31 +140,6 @@ hr {
   padding-bottom: 10px;
 }
 
-footer {
-  background-color: #e20074 !important;
-  color: white !important;
-  margin: 0px !important;
-}
-
-/* Credit link: readable and clearly interactive on #e20074 footer */
-footer a.footer-credit-link {
-  color: #fff !important;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.55);
-  text-underline-offset: 0.2em;
-  transition: color 0.2s ease, text-decoration-color 0.2s ease;
-}
-footer a.footer-credit-link:hover {
-  color: #c8f7fc !important;
-  text-decoration-color: #00cee2;
-}
-footer a.footer-credit-link:focus-visible {
-  outline: 2px solid #00cee2;
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
 .btn-primary-pink {
   background-color: #e20074;
   border-color: #e20074;
@@ -494,15 +469,11 @@ svg {
   width: 100%;
 }
 
-.x-bar.scrollUp {
-  transform: translateY(-65px);
-}
+
 #description {
   padding-top: 50px;
 }
-#main {
-  margin-top: 54px !important;
-}
+
 .recurent-check {
   float: none !important;
   border: #e20074 1px solid !important;

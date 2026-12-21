@@ -3,21 +3,26 @@ import type { SponsorPartner } from "@/lib/types";
 
 function SponsorTile({ row }: { row: SponsorPartner }) {
   const inner = (
-    <div className="sponsor">
-      {row.logoUrl ? (
-        <img src={cachedMediaUrl(row.logoUrl)} alt={row.name} loading="lazy" decoding="async" />
-      ) : null}
-      {row.name ? <p>{row.name}</p> : <p className="noname" />}
-    </div>
+    <>
+      <span className="partner-logo">
+        {row.logoUrl ? (
+          <img src={cachedMediaUrl(row.logoUrl)} alt="" loading="lazy" decoding="async" />
+        ) : null}
+      </span>
+      <span className="partner-name">{row.name}</span>
+    </>
   );
-  if (row.websiteUrl) {
-    return (
-      <a href={row.websiteUrl} target="_blank" rel="noopener noreferrer">
-        {inner}
-      </a>
-    );
-  }
-  return inner;
+  return (
+    <li className="partner-tile">
+      {row.websiteUrl ? (
+        <a href={row.websiteUrl} target="_blank" rel="noopener noreferrer">
+          {inner}
+        </a>
+      ) : (
+        <div>{inner}</div>
+      )}
+    </li>
+  );
 }
 
 export function ParteneriGrids({
@@ -29,27 +34,30 @@ export function ParteneriGrids({
 }) {
   return (
     <>
-      <div className="container px-4 py-5">
-        <h2 className="pb-2 border-bottom projects-title" id="sponsori">
-          Sponsori
-        </h2>
-      </div>
-      <div className="sponsori-grid sponsori">
-        {sponsors.map((row) => (
-          <SponsorTile key={row.id} row={row} />
-        ))}
-      </div>
-
-      <div className="container px-4 py-5">
-        <h2 className="pb-2 border-bottom projects-title" id="parteneri">
-          Parteneri
-        </h2>
-      </div>
-      <div className="sponsori-grid parteneri">
-        {partners.map((row) => (
-          <SponsorTile key={row.id} row={row} />
-        ))}
-      </div>
+      <section className="listing" aria-labelledby="sponsori">
+        <div className="section-inner">
+          <h2 className="listing-title" id="sponsori">
+            Sponsori
+          </h2>
+          <ul className="partner-grid">
+            {sponsors.map((row) => (
+              <SponsorTile key={row.id} row={row} />
+            ))}
+          </ul>
+        </div>
+      </section>
+      <section className="listing" aria-labelledby="parteneri">
+        <div className="section-inner">
+          <h2 className="listing-title" id="parteneri">
+            Parteneri
+          </h2>
+          <ul className="partner-grid">
+            {partners.map((row) => (
+              <SponsorTile key={row.id} row={row} />
+            ))}
+          </ul>
+        </div>
+      </section>
     </>
   );
 }

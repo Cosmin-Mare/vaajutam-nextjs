@@ -42,11 +42,10 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
           <div className="help-form-card">
             {variant === "embedded" ? (
               <>
-                <p className="help-form-kicker">Cel mai simplu mod să ajuți</p>
-                <h2 className="projects-title">Formular 230</h2>
+                <h2 className="projects-title">Formularul 230</h2>
                 <p className="help-form-lead">
-                  Redirecționezi 3,5% din impozit către asociație. Nu plătești nimic în plus —
-                  completează datele, semnează și trimite. Durează cam un minut.
+                  Redirecționezi 3,5% din impozit către asociație și nu plătești nimic în plus.
+                  Completezi datele, semnezi și trimiți.
                 </p>
               </>
             ) : (
