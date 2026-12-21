@@ -7,6 +7,8 @@ type Props = {
   image: string;
   /** Short line under the title, e.g. a date or the project kind. */
   meta?: string;
+  /** One or two sentences under the title. */
+  text?: string;
   eager?: boolean;
   headingLevel?: "h2" | "h3";
   /** Project posters are 16:9; news photos read better at 4:3. */
@@ -14,7 +16,7 @@ type Props = {
 };
 
 /** Photo-led card for a project or a news post. The whole card is one link. */
-export function StoryCard({ href, title, image, meta, eager, headingLevel = "h3", wide }: Props) {
+export function StoryCard({ href, title, image, meta, text, eager, headingLevel = "h3", wide }: Props) {
   const Heading = headingLevel;
   const img = responsiveMedia(image, [320, 480, 640, 960], 640);
   return (
@@ -32,6 +34,7 @@ export function StoryCard({ href, title, image, meta, eager, headingLevel = "h3"
       </span>
       {meta ? <span className="story-card-meta">{meta}</span> : null}
       <Heading className="story-card-title">{title}</Heading>
+      {text ? <span className="story-card-text">{text}</span> : null}
     </Link>
   );
 }

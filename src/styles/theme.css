@@ -581,10 +581,10 @@ a:hover {
   color: #fff;
 }
 .home-hero-text {
-  font-size: 1.15rem;
-  line-height: 1.5;
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  line-height: 1.45;
   margin: 0 0 1.75rem;
-  max-width: 46ch;
+  max-width: 34ch;
   color: rgba(255, 255, 255, 0.92);
 }
 .home-hero-actions {
@@ -630,7 +630,7 @@ a:hover {
 
 /* ---------- Home: ways to help ---------- */
 .home-help {
-  padding: clamp(3.5rem, 8vw, 6rem) 0 clamp(3rem, 6vw, 4.5rem);
+  padding: clamp(3rem, 7vw, 5rem) 0 clamp(3.5rem, 7vw, 5.5rem);
 }
 .help-grid {
   display: grid;
@@ -732,7 +732,8 @@ a:hover {
 
 /* ---------- Home: about ---------- */
 .home-about {
-  padding: clamp(2rem, 5vw, 3.5rem) 0 clamp(3.5rem, 7vw, 5.5rem);
+  padding: clamp(3rem, 7vw, 5rem) 0;
+  background: var(--va-blush);
 }
 .home-about-inner {
   display: grid;
@@ -824,6 +825,15 @@ a:hover {
   letter-spacing: -0.01em;
   margin: 0;
   color: var(--va-plum);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.story-card-text {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--va-text);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

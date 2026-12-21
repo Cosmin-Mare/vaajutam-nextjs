@@ -11,10 +11,11 @@ import { LIST_REVALIDATE } from "@/lib/revalidate";
 import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 type Teaser = { id: number; title: string; image: string; date?: string };
+type ProjectTeaser = { id: number; name: string; blurb: string; image: string; kind: string };
 
 type Props = {
   posts: Teaser[];
-  projects: Teaser[];
+  projects: ProjectTeaser[];
   memberCount: number;
   projectCount: number;
 };
@@ -30,13 +31,17 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
       date: p.date instanceof Date ? p.date.toISOString() : String(p.date),
     }));
-  const current = projects
-    .filter((p) => p.type === "a")
-    .slice(0, 2)
+  // Running projects first, then the ones repeated every year; finished ones stay on /proiecte.
+  const current = [
+    ...projects.filter((p) => p.type === "a"),
+    ...projects.filter((p) => p.type === "r"),
+  ]
+    .slice(0, 6)
     .map((p) => ({
       id: p.id,
-      title: p.title,
+      ...splitProjectTitle(p.title),
       image: cachedMediaUrl(p.thumbnailUrl) || CMS_MEDIA_FALLBACK,
+      kind: p.type === "a" ? "În desfășurare" : "Proiect recurent",
     }));
   return {
     props: {
@@ -48,6 +53,19 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     revalidate: LIST_REVALIDATE,
   };
 };
+
+/**
+ * Project titles in the CMS are a name and a sentence joined by a dash
+ * ("„O Șansă la Viață” - un proiect prin care…"). The card shows them apart.
+ */
+function splitProjectTitle(title: string): { name: string; blurb: string } {
+  const clean = title.replace(/\s+/g, " ").trim();
+  const m = clean.match(/^(.{3,60}?)\s[-–—]\s(.+)$/);
+  if (!m) return { name: clean, blurb: "" };
+  const name = m[1].replace(/^[„“”"«]+|[„“”"»]+$/g, "").trim();
+  const blurb = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  return { name, blurb };
+}
 
 /** Romanian puts "de" between a number and its noun from 20 upwards ("45 de membri"). */
 function withDe(n: number, noun: string) {
@@ -78,16 +96,98 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
           <p className="home-hero-name">Asociația Vă Ajutăm din Dej</p>
           <h1>Împreună dăruim zâmbete</h1>
           <p className="home-hero-text">
-            Suntem voluntari din Dej. Din 2020 organizăm școli de vară, campanii de rechizite și
-            cadouri, cursuri de prim ajutor și donări de sânge pentru oamenii din comunitatea noastră.
+            Suntem voluntari din Dej. Din 2020 ajutăm copii, familii și bătrâni din oraș și din
+            împrejurimi.
           </p>
           <div className="home-hero-actions">
-            <Link className="btn-va btn-va-light" href="/cum-pot-ajuta#formular-230">
-              Completează formularul 230
+            <Link className="btn-va btn-va-light" href="#ce-facem">
+              Vezi ce facem
             </Link>
-            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta#donez">
-              Donează
+            <Link className="btn-va btn-va-ghost-light" href="/cum-pot-ajuta">
+              Cum poți ajuta
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {projects.length > 0 ? (
+        <section id="ce-facem" className="home-projects">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 className="section-title">Ce facem</h2>
+              <Link className="section-more" href="/proiecte">
+                Toate proiectele
+              </Link>
+            </div>
+            <div className="story-grid story-grid--3">
+              {projects.map((p) => (
+                <StoryCard
+                  key={p.id}
+                  href={`/proiect/${p.id}`}
+                  title={p.name}
+                  text={p.blurb}
+                  meta={p.kind}
+                  image={p.image}
+                  wide
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {posts.length > 0 ? (
+        <section className="home-news">
+          <div className="section-inner">
+            <div className="section-head">
+              <h2 className="section-title">Noutăți</h2>
+              <Link className="section-more" href="/noutati">
+                Toate noutățile
+              </Link>
+            </div>
+            <div className="story-grid story-grid--3">
+              {posts.map((p) => (
+                <StoryCard
+                  key={p.id}
+                  href={`/noutate/${p.id}`}
+                  title={p.title}
+                  image={p.image}
+                  meta={p.date ? formatRoDate(p.date) : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="home-about">
+        <div className="section-inner home-about-inner">
+          <div className="home-about-photo">
+            <img
+              src="/images/carousel/landscape/carousel-img-1-1280.webp"
+              srcSet="/images/carousel/landscape/carousel-img-1-640.webp 640w, /images/carousel/landscape/carousel-img-1-1280.webp 1280w"
+              sizes="(max-width: 760px) 100vw, 560px"
+              alt="Voluntarii asociației, în veste roz, la o acțiune în Dej"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div className="home-about-text">
+            <h2 className="section-title">Cine suntem</h2>
+            <p>
+              În martie 2020, câțiva oameni de bine din Dej au pornit grupul de voluntari Vă Ajutăm
+              din Dej. De atunci grupul a devenit asociație
+              {memberCount > 0 ? <> și a ajuns la {withDe(memberCount, "membri")}</> : null}.
+            </p>
+            <p>
+              {projectCount > 0 ? <>Până acum am pornit {withDe(projectCount, "proiecte")} </> : <>Facem proiecte </>}
+              de educație, sănătate și sprijin pentru familiile din Dej și din împrejurimi, cu
+              ajutorul a zeci de sponsori și parteneri locali.
+            </p>
+            <div className="text-links">
+              <Link href="/despre-noi">Despre noi și echipa</Link>
+              <Link href="/motive">5 motive să ne susții</Link>
+            </div>
           </div>
         </div>
       </section>
@@ -134,80 +234,6 @@ export default function HomePage({ posts, projects, memberCount, projectCount }:
           </div>
         </div>
       </section>
-
-      <section className="home-about">
-        <div className="section-inner home-about-inner">
-          <div className="home-about-photo">
-            <img
-              src="/images/carousel/landscape/carousel-img-1-1280.webp"
-              srcSet="/images/carousel/landscape/carousel-img-1-640.webp 640w, /images/carousel/landscape/carousel-img-1-1280.webp 1280w"
-              sizes="(max-width: 760px) 100vw, 560px"
-              alt="Voluntarii asociației, în veste roz, la o acțiune în Dej"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          <div className="home-about-text">
-            <h2 className="section-title">Cine suntem</h2>
-            <p>
-              În martie 2020, câțiva oameni de bine din Dej au pornit grupul de voluntari Vă Ajutăm
-              din Dej. De atunci grupul a devenit asociație
-              {memberCount > 0 ? <> și a ajuns la {withDe(memberCount, "membri")}</> : null}.
-            </p>
-            <p>
-              {projectCount > 0 ? <>Până acum am pornit {withDe(projectCount, "proiecte")} </> : <>Facem proiecte </>}
-              de educație, sănătate și sprijin pentru familiile din Dej și din împrejurimi, cu
-              ajutorul a zeci de sponsori și parteneri locali.
-            </p>
-            <div className="text-links">
-              <Link href="/despre-noi">Despre noi și echipa</Link>
-              <Link href="/motive">5 motive să ne susții</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {projects.length > 0 ? (
-        <section className="home-projects">
-          <div className="section-inner">
-            <div className="section-head">
-              <h2 className="section-title">Proiecte în desfășurare</h2>
-              <Link className="section-more" href="/proiecte">
-                Toate proiectele
-              </Link>
-            </div>
-            <div className="story-grid story-grid--2">
-              {projects.map((p) => (
-                <StoryCard key={p.id} href={`/proiect/${p.id}`} title={p.title} image={p.image} wide />
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {posts.length > 0 ? (
-        <section className="home-news">
-          <div className="section-inner">
-            <div className="section-head">
-              <h2 className="section-title">Noutăți</h2>
-              <Link className="section-more" href="/noutati">
-                Toate noutățile
-              </Link>
-            </div>
-            <div className="story-grid story-grid--3">
-              {posts.map((p) => (
-                <StoryCard
-                  key={p.id}
-                  href={`/noutate/${p.id}`}
-                  title={p.title}
-                  image={p.image}
-                  meta={p.date ? formatRoDate(p.date) : undefined}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       <section id="newsletter" className="newsletter-band">
         <div className="section-inner newsletter-inner">
