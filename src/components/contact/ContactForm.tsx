@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -17,6 +18,7 @@ type Web3FormsResult = {
 };
 
 export function ContactForm() {
+  const hydrated = useHydrated();
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const keyConfigured = web3formsAccessKey().length > 0;
@@ -211,7 +213,7 @@ export function ContactForm() {
             type="submit"
             className="btn btn-primary-pink-round"
             style={{ width: "100%", fontSize: 20 }}
-            disabled={status === "submitting" || !keyConfigured}
+            disabled={!hydrated || status === "submitting" || !keyConfigured}
           >
             {status === "submitting" ? "Se trimite…" : "Trimite"}
           </button>

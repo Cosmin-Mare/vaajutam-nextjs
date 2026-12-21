@@ -7,12 +7,14 @@ import {
   type MobileSignaturePadHandle,
 } from "@/components/cum-pot-ajuta/MobileSignaturePad";
 import { cnpFieldStatus, normalizeCnp } from "@/lib/cnp";
+import { useHydrated } from "@/lib/use-hydrated";
 
 type Props = {
   variant?: "embedded" | "standalone";
 };
 
 export function CumPotAjutaForm({ variant = "embedded" }: Props) {
+  const hydrated = useHydrated();
   const padRef = useRef<MobileSignaturePadHandle | null>(null);
   const [nume, setNume] = useState("");
   const [prenume, setPrenume] = useState("");
@@ -287,7 +289,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
                   type="submit"
                   className="btn btn-primary-pink-round submit-button"
                   id="save"
-                  disabled={submitting || cnpBlocked}
+                  disabled={!hydrated || submitting || cnpBlocked}
                 >
                   {submitting ? "Se generează…" : "Generează și Trimite"}
                 </button>
