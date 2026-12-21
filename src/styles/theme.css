@@ -1357,6 +1357,35 @@ a:hover {
   border-color: var(--va-magenta);
   box-shadow: 0 0 0 4px rgba(203, 0, 105, 0.12);
 }
+/* Keep Bootstrap's validation colours visible over the softer default border. */
+.help-form-card .form-control.is-invalid,
+.help-form-card .was-validated .form-control:invalid {
+  border-color: #dc3545;
+}
+.help-form-card .form-control.is-invalid:focus,
+.help-form-card .was-validated .form-control:invalid:focus {
+  box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.15);
+}
+.help-form-card .form-control.is-valid,
+.help-form-card .was-validated .form-control:valid {
+  border-color: #198754;
+}
+.help-form-card .form-control.is-valid:focus,
+.help-form-card .was-validated .form-control:valid:focus {
+  box-shadow: 0 0 0 4px rgba(25, 135, 84, 0.15);
+}
+.help-form-card .f230-cnp-warn-field.is-valid {
+  border-color: #e0b84e;
+}
+/* public/js/main.js can stop the submit before React sees it, so the GDPR
+   message may not render; mark the unchecked box from the native state. */
+.help-form-card .was-validated .gdpr-consent input:invalid {
+  outline: 2px solid #dc3545;
+  outline-offset: 1px;
+}
+.help-form-card .was-validated .gdpr-consent input:invalid + span {
+  color: #b02a37;
+}
 .help-form-card .form-label {
   font-weight: 600;
   color: var(--va-plum);
@@ -1621,4 +1650,29 @@ a:hover {
 }
 .contact-form-heading {
   color: var(--va-plum) !important;
+}
+
+/* Form 230 privacy notice */
+.page-230-privacy {
+  max-width: 44rem;
+  padding-top: calc(var(--va-header-h) + clamp(2rem, 5vw, 3.5rem));
+  padding-bottom: clamp(2rem, 5vw, 3rem);
+  color: var(--va-text);
+  line-height: 1.65;
+}
+.page-230-privacy h1.projects-title {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 4.5vw, 2.8rem);
+  line-height: 1.1;
+  color: var(--va-plum) !important;
+  text-align: left;
+  margin-bottom: 1.25rem;
+}
+.page-230-privacy h2 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--va-magenta-dark);
+  font-size: 1.3rem;
+  margin-top: 2rem;
 }
