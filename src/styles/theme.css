@@ -809,6 +809,8 @@ a:hover {
 }
 .story-card--wide .story-card-photo img {
   aspect-ratio: 16 / 9;
+  /* Phone photos are portrait with the faces in the upper half. */
+  object-position: 50% 28%;
 }
 .story-card:hover .story-card-photo img {
   transform: scale(1.03);

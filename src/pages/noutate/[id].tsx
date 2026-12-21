@@ -7,7 +7,7 @@ import { CtaBand } from "@/components/ui/CtaBand";
 import { PhotoGallery } from "@/components/ui/PhotoGallery";
 import { resolvePostGallery } from "@/lib/cms-media";
 import { formatRoDate } from "@/lib/format-date";
-import { splitPostContent } from "@/lib/content";
+import { plainLetters, splitPostContent } from "@/lib/content";
 import { getPostById, loadPosts } from "@/lib/queries";
 import { LIST_REVALIDATE } from "@/lib/revalidate";
 import {
@@ -46,7 +46,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async (ctx) => {
   const { photos, thumbnail } = resolvePostGallery(post);
   const serial: PostProps = {
     id: post.id,
-    title: post.title,
+    title: plainLetters(post.title),
     content: post.content,
     date: post.date instanceof Date ? post.date.toISOString() : String(post.date),
     link: post.link,

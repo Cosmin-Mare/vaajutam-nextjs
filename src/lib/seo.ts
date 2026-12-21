@@ -1,3 +1,4 @@
+import { plainLetters } from "@/lib/content";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 /** Canonical base URL for production (sitemap, OG, JSON-LD). Override with `NEXT_PUBLIC_SITE_URL` if needed. */
@@ -50,7 +51,7 @@ export function absoluteUrl(path: string): string {
 
 /** Short meta description from plain body text (DB post/project content). */
 export function excerptFromPlainText(text: string, maxLen = 155): string {
-  const normalized = text.replace(/\s+/g, " ").trim();
+  const normalized = plainLetters(text).replace(/\s+/g, " ").trim();
   if (normalized.length <= maxLen) return normalized;
   const cut = normalized.slice(0, maxLen - 1);
   const lastSpace = cut.lastIndexOf(" ");

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainLetters } from "@/lib/content";
 import { responsiveMedia } from "@/lib/media-variants";
 
 type Props = {
@@ -33,7 +34,7 @@ export function StoryCard({ href, title, image, meta, text, eager, headingLevel 
         />
       </span>
       {meta ? <span className="story-card-meta">{meta}</span> : null}
-      <Heading className="story-card-title">{title}</Heading>
+      <Heading className="story-card-title">{plainLetters(title)}</Heading>
       {text ? <span className="story-card-text">{text}</span> : null}
     </Link>
   );
