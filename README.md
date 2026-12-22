@@ -10,10 +10,9 @@ Website for Vă Ajutăm din Dej, a non-profit association in Dej, Romania. It pr
 
 Romanian taxpayers can redirect up to 3.5% of their income tax to an NGO by filing Form 230. The site turns that paperwork into a short online flow:
 
-- **ID card scan with OCR.** Visitors photograph their Romanian ID card and the form fills in their details. Recognition runs in the browser with Tesseract.js, and HEIC photos from iPhones are converted first.
-- **Continue on your phone.** On desktop, a QR code opens the camera step on the visitor's phone, linked to the same session.
+- **One guided form.** Supporters type their details, with no account and nothing to print.
 - **On-screen signature** with signature_pad.
-- **Validation.** CNP (personal numeric code) checksum validation, plus a check that the same CNP hasn't already submitted for the current tax year.
+- **Validation.** CNP (personal numeric code) checksum validation, plus a warning if a form with the same CNP already exists for the current tax year.
 - **PDF generation.** The completed, signed form is generated with pdf-lib, recorded in Firestore and uploaded to Google Drive for the association's volunteers.
 
 **Content and data**
@@ -24,7 +23,7 @@ Romanian taxpayers can redirect up to 3.5% of their income tax to an NGO by fili
 
 ## Stack
 
-Next.js 15 (Pages Router) · React 19 · TypeScript · Firebase Admin (Firestore, Storage) · Google Drive API · Tesseract.js · pdf-lib · signature_pad · Bootstrap
+Next.js 15 (Pages Router) · React 19 · TypeScript · Firebase Admin (Firestore, Storage) · Google Drive API · pdf-lib · signature_pad · Bootstrap
 
 ## Running locally
 
@@ -40,9 +39,9 @@ The Google Drive upload is optional and is skipped when its credentials are not 
 
 ```
 src/pages/          pages and API routes (form230, newsletter, media, health)
-src/pages/230/      Formular 230 flow, ID card step and privacy page
-src/components/     UI, including the camera, QR and signature components
-src/lib/            Firestore access, OCR parsing, CNP validation, PDF and Drive helpers
+src/pages/230/      Formular 230 pages and privacy notice
+src/components/     UI, including the form and signature components
+src/lib/            Firestore access, CNP validation, PDF and Drive helpers
 scripts/            photo migration to Firebase Storage
 content/            static HTML fragments
 ```
