@@ -1,6 +1,7 @@
 import formidable from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { normalizeCnp, validCNP } from "@/lib/cnp";
+import { errorLabel } from "@/lib/error-label";
 import { isFirebaseConfigured } from "@/lib/firebase-admin";
 import { firestoreInsertForm230 } from "@/lib/firestore-form230";
 import { generateDonationPdf } from "@/lib/pdf-donation";
@@ -34,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     [fields] = await form.parse(req);
   } catch (e) {
-    console.error("[cum-pot-ajuta] parse", e);
+    console.error("[cum-pot-ajuta] parse", errorLabel(e));
     return res.status(400).json({ ok: false, error: "parse" });
   }
 
@@ -65,6 +66,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ ok: false, error: "semnatura" });
   }
 
+  // Without the database the form would be lost, so never answer that it was received.
+  if (!isFirebaseConfigured()) {
+    console.error("[cum-pot-ajuta] Firebase is not configured; form not saved");
+    return res.status(503).json({ ok: false, error: "save" });
+  }
+
   const fieldBody = {
     nume,
     prenume,
@@ -84,7 +91,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     pdfBuffer = await generateDonationPdf(semnatura, fieldBody);
   } catch (e) {
-    console.error("[cum-pot-ajuta] pdf", e);
+    console.error("[cum-pot-ajuta] pdf", errorLabel(e));
     return res.status(400).json({ ok: false, error: "semnatura" });
   }
   const pdfBase64 = Buffer.from(pdfBuffer).toString("base64");
@@ -99,18 +106,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         driveFileId = driveResult.fileId;
         console.info("[cum-pot-ajuta] Drive backup ok", {
           fileId: driveResult.fileId,
-          fileName: driveResult.fileName,
         });
       } else if (!driveResult.skipped) {
         console.error("[cum-pot-ajuta] Drive backup failed (PDF still returned)", {
-          fileName,
           error: driveResult.error,
         });
       }
     } catch (e) {
       console.error("[cum-pot-ajuta] Drive upload unexpected error", {
-        fileName,
-        detail: e instanceof Error ? e.message : String(e),
+        detail: errorLabel(e),
       });
     }
   } else {
@@ -124,36 +128,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  if (isFirebaseConfigured()) {
-    try {
-      await firestoreInsertForm230({
-        nume,
-        prenume,
-        initiala: "",
-        cnp,
-        email: "",
-        telefon: "",
-        localitate,
-        judet,
-        strada: "",
-        numar: "",
-        durationYears: an,
-        consentGdpr: true,
-        consentAnafShare: false,
-        consentNewsletter: false,
-        signaturePng: semnatura,
-        pdfBase64,
-        driveFileId,
-        source,
-      });
-    } catch (e) {
-      console.error("[cum-pot-ajuta] firestore insert", e);
-      return res.status(500).json({ ok: false, error: "save" });
-    }
+  try {
+    await firestoreInsertForm230({
+      nume,
+      prenume,
+      initiala: "",
+      cnp,
+      email: "",
+      telefon: "",
+      localitate,
+      judet,
+      strada: "",
+      numar: "",
+      durationYears: an,
+      consentGdpr: true,
+      consentAnafShare: false,
+      consentNewsletter: false,
+      signaturePng: semnatura,
+      pdfBase64,
+      driveFileId,
+      source,
+    });
+  } catch (e) {
+    console.error("[cum-pot-ajuta] firestore insert", errorLabel(e));
+    return res.status(500).json({ ok: false, error: "save" });
   }
 
   return res.status(200).json({
     ok: true,
+    saved: true,
     pdfBase64,
   });
 }

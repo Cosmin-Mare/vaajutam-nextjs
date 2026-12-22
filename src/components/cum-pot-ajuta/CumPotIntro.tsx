@@ -6,8 +6,8 @@ export function CumPotIntro() {
       title="Cum poți ajuta"
       lead={
         <p>
-          Cel mai simplu gest este Formularul 230: redirecționezi 3,5% din impozit, fără niciun cost
-          în plus pentru tine. Durează cam un minut, iar noi ne ocupăm de depunere.
+          Cel mai simplu gest este Formularul 230: redirecționezi până la 3,5% din impozit, fără
+          niciun cost în plus pentru tine. Durează cam un minut, iar noi ne ocupăm de depunere.
         </p>
       }
     >

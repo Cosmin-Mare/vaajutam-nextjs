@@ -1,13 +1,18 @@
-/** Tax year reported to ANAF (`an` in B230). Defaults to previous calendar year. */
-export function form230TaxYear(now = new Date()): number {
-  const raw = (
-    process.env.NEXT_PUBLIC_FORM230_TAX_YEAR ||
-    process.env.FORM230_TAX_YEAR ||
-    ""
-  ).trim();
-  if (/^\d{4}$/.test(raw)) return Number(raw);
-  return now.getFullYear() - 1;
-}
+/**
+ * The current Formular 230 campaign. This is the only place to change for a new one:
+ * the pages, the PDF, the saved `taxYear` (`an` in B230) and the duplicate check read it.
+ * Saved forms keep the year they were sent with.
+ */
+export const FORM230_CAMPAIGN = {
+  /** Year in which the forms are filed with ANAF. */
+  campaignYear: 2027,
+  /** Year of the income whose tax is redirected. */
+  incomeYear: 2026,
+  /** Last day to file with ANAF. */
+  legalDeadline: "2027-05-25",
+  /** Last day we take forms, so there is time to file them. */
+  internalDeadline: "2027-05-20",
+} as const;
 
 export const FORM230_ORG = {
   nameXml: "ASOCIATIA VA AJUTAM DIN DEJ",

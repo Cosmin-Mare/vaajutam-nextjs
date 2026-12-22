@@ -2,8 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { buildForm230FieldData, textAndCoordinates } from "@/lib/cnp";
+import { FORM230_CAMPAIGN } from "@/lib/form230-config";
 
 const fontSize = 11;
+
+/** The four boxes next to "Anul". The template leaves them empty. */
+const yearBoxes = { x: 305.7, y: 727.4, step: 17.735, size: 12 };
 
 const assetsDir = path.join(process.cwd(), "assets");
 
@@ -38,6 +42,16 @@ export async function generateDonationPdf(semnaturaBase64: string, body: Body): 
       color: rgb(0, 0, 0),
     });
   }
+
+  [...String(FORM230_CAMPAIGN.incomeYear)].forEach((digit, i) => {
+    firstPage.drawText(digit, {
+      x: yearBoxes.x + i * yearBoxes.step,
+      y: yearBoxes.y,
+      size: yearBoxes.size,
+      font: helveticaFont,
+      color: rgb(0, 0, 0),
+    });
+  });
 
   const signature = semnaturaBase64.replace(/^data:image\/\w+;base64,/, "");
   const buf = Buffer.from(signature, "base64");

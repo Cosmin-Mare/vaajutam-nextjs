@@ -32,7 +32,7 @@ const WAYS_TO_HELP = [
   },
   {
     title: "Formularul 230",
-    text: "Redirecționezi 3,5% din impozit către asociație, fără să plătești nimic în plus.",
+    text: "Redirecționezi până la 3,5% din impozit către asociație, fără să plătești nimic în plus.",
     href: "/cum-pot-ajuta#formular-230",
     link: "Completează formularul",
   },

@@ -12,7 +12,7 @@ type Props = {
 /** Closing call to action shared by the inner pages. */
 export function CtaBand({
   title = "Ajută-ne să ajutăm mai departe",
-  text = "Formularul 230 durează un minut și nu te costă nimic: 3,5% din impozitul tău ajunge la proiectele noastre din Dej.",
+  text = "Formularul 230 durează un minut și nu te costă nimic: până la 3,5% din impozitul tău ajunge la proiectele noastre din Dej.",
   primary = { href: "/cum-pot-ajuta#formular-230", label: "Completează formularul 230" },
   secondary = { href: "/cum-pot-ajuta#donez", label: "Donează" },
 }: Props) {

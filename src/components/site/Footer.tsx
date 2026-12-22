@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
+import { CookieSettingsLink } from "@/components/site/CookieBanner";
 import { NAV_LINKS } from "@/components/site/Header";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
@@ -60,6 +61,7 @@ export function Footer() {
         </div>
         <div className="site-footer-base">
           <span>© 2026 Asociația Vă Ajutăm din Dej, CIF 42960042</span>
+          <CookieSettingsLink />
           <span>
             Site realizat de{" "}
             <a href="https://mare-cosmin.ro" target="_blank" rel="noopener noreferrer">

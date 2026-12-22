@@ -8,7 +8,7 @@ Website for Vă Ajutăm din Dej, a non-profit association in Dej, Romania. It pr
 
 **Formular 230, end to end**
 
-Romanian taxpayers can redirect 3.5% of their income tax to an NGO by filing Form 230. The site turns that paperwork into a short online flow:
+Romanian taxpayers can redirect up to 3.5% of their income tax to an NGO by filing Form 230. The site turns that paperwork into a short online flow:
 
 - **ID card scan with OCR.** Visitors photograph their Romanian ID card and the form fills in their details. Recognition runs in the browser with Tesseract.js, and HEIC photos from iPhones are converted first.
 - **Continue on your phone.** On desktop, a QR code opens the camera step on the visitor's phone, linked to the same session.

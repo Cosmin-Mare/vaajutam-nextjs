@@ -1,8 +1,8 @@
 import type { AppProps } from "next/app";
 import { Bricolage_Grotesque, Source_Sans_3 } from "next/font/google";
 import Head from "next/head";
-import Script from "next/script";
 import { useEffect } from "react";
+import { CookieBanner } from "@/components/site/CookieBanner";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { PageSkeleton } from "@/components/site/PageSkeleton";
@@ -58,19 +58,6 @@ export default function App({ Component, pageProps }: AppProps) {
           --font-body: ${bodyFont.style.fontFamily};
         }
       `}</style>
-      <Script
-        src="https://www.googletagmanager.com/gtag/js?id=AW-11476948418"
-        strategy="afterInteractive"
-      />
-      <Script id="gtag-config" strategy="afterInteractive">
-        {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'AW-11476948418');
-            gtag('event', 'conversion', { send_to: 'AW-11476948418/duUdCILElIoZEMKr0eAq' });
-          `}
-      </Script>
       <a className="skip-link" href="#continut">
         Sari la conținut
       </a>
@@ -80,6 +67,7 @@ export default function App({ Component, pageProps }: AppProps) {
         {pageLoading ? <PageSkeleton /> : <Component {...pageProps} />}
       </main>
       <Footer />
+      <CookieBanner />
     </>
   );
 }

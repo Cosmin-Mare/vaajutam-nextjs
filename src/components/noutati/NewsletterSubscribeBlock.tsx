@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import { markConversionPending, sendPendingConversion, takePendingConversion } from "@/lib/ads";
 
 type Props = {
   /**
-   * Path to append `?subscribed=1` after form POST (no query/hash).
+   * Path to append `?subscribed=1` (or `0` if saving failed) after form POST (no query/hash).
    * Must be stable for SSR: do not read `useRouter` here for the initial tree.
    */
   returnTo?: string;
@@ -18,10 +19,15 @@ type Props = {
 export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
   const router = useRouter();
   const [subscribed, setSubscribed] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!router.isReady) return;
-    setSubscribed(router.query.subscribed === "1");
+    const result = router.query.subscribed;
+    setSubscribed(result === "1");
+    setFailed(result === "0");
+    if (result === "1") return sendPendingConversion("newsletter");
+    takePendingConversion("newsletter");
   }, [router.isReady, router.query.subscribed]);
 
   if (subscribed) {
@@ -39,7 +45,13 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
       className="row d-flex justify-content-center email-form"
       action="/api/newsletter"
       method="post"
+      onSubmit={() => markConversionPending("newsletter")}
     >
+      {failed ? (
+        <p className="col-12 newsletter-error" role="alert">
+          Nu am putut salva adresa. Încearcă din nou.
+        </p>
+      ) : null}
       <input type="hidden" name="return_to" value={returnTo} />
       <div className="col-sm-12 col-lg-5">
         <input

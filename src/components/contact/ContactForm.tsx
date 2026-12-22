@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackConversion } from "@/lib/ads";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -82,6 +83,7 @@ export function ContactForm() {
       const data = (await r.json().catch(() => ({}))) as Web3FormsResult;
 
       if (r.ok && data.success) {
+        trackConversion("contact");
         setStatus("success");
         setValidated(false);
         return;

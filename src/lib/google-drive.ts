@@ -162,7 +162,6 @@ export async function uploadPdfToDrive(
   const body = Readable.from(buf);
 
   console.info(`${LOG_PREFIX} starting upload`, {
-    fileName,
     parentFolderId: parentId,
     clientEmail: email,
     byteLength: buf.byteLength,
@@ -192,7 +191,6 @@ export async function uploadPdfToDrive(
     const fileId = res.data.id;
     if (!fileId) {
       console.error(`${LOG_PREFIX} create succeeded but no file id`, {
-        fileName,
         responseKeys: res.data ? Object.keys(res.data) : [],
       });
       return {
@@ -204,13 +202,11 @@ export async function uploadPdfToDrive(
 
     console.info(`${LOG_PREFIX} upload ok`, {
       fileId,
-      fileName,
-      driveName: res.data.name ?? fileName,
     });
     return { ok: true, fileId, fileName };
   } catch (err) {
     const detail = formatDriveError(err);
-    console.error(`${LOG_PREFIX} upload failed`, { fileName, detail });
+    console.error(`${LOG_PREFIX} upload failed`, { detail });
     return { ok: false, skipped: false, error: detail };
   }
 }

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
-import { FORM230_ORG, form230TaxYear } from "@/lib/form230-config";
+import { FORM230_CAMPAIGN, FORM230_ORG } from "@/lib/form230-config";
 import { SITE_NAME } from "@/lib/seo";
 
 export default function Form230PrivacyPage() {
-  const taxYear = form230TaxYear();
+  const taxYear = FORM230_CAMPAIGN.incomeYear;
   return (
     <>
       <SeoHead
