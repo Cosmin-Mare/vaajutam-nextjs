@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { markConversionPending, sendPendingConversion, takePendingConversion } from "@/lib/ads";
 
@@ -49,7 +50,7 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
     >
       {failed ? (
         <p className="col-12 newsletter-error" role="alert">
-          Nu am putut salva adresa. Încearcă din nou.
+          Nu am putut salva adresa. Verifică dacă e scrisă corect și încearcă din nou.
         </p>
       ) : null}
       <input type="hidden" name="return_to" value={returnTo} />
@@ -58,6 +59,8 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
           type="email"
           className="form-control"
           placeholder="Email"
+          aria-label="Adresa de e-mail"
+          autoComplete="email"
           id="email"
           name="email"
           required
@@ -68,6 +71,10 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
           Abonează-te pentru noutăți
         </button>
       </div>
+      <p className="col-12 newsletter-consent">
+        Prin abonare ești de acord să primești pe e-mail noutăți de la asociație. Te poți dezabona
+        oricând. <Link href="/newsletter/confidentialitate">Cum folosim adresa</Link>
+      </p>
     </form>
   );
 }

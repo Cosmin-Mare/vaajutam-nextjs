@@ -28,6 +28,7 @@ const STATIC_PATHS = [
   "/cum-pot-ajuta",
   "/230",
   "/230/confidentialitate",
+  "/newsletter/confidentialitate",
   "/motive",
 ];
 

@@ -20,7 +20,7 @@ import {
 import { FORM230_CAMPAIGN } from "@/lib/form230-config";
 import submitHandler from "@/pages/api/cum-pot-ajuta";
 import checkCnpHandler from "@/pages/api/form230/check-cnp";
-import newsletterHandler from "@/pages/api/newsletter";
+import newsletterHandler from "@/pages/api/newsletter/index";
 import { getServerSideProps as sitemap } from "@/pages/sitemap.xml";
 
 type Box = [x: number, y: number, width: number, height: number];

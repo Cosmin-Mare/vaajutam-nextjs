@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { errorLabel } from "@/lib/error-label";
 import { isFirebaseConfigured } from "@/lib/firebase-admin";
-import { firestoreInsertNewsletterEmail } from "@/lib/firestore";
+import { normalizeEmail, subscribe } from "@/lib/newsletter";
 
 const DEFAULT_RETURN = "/noutati";
 
@@ -37,12 +37,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const returnPath = safeReturnPath(req.body?.return_to);
 
-  const email = String(req.body?.email ?? "").trim();
+  const email = normalizeEmail(req.body?.email);
   let saved = false;
   if (email) {
     try {
       if (isFirebaseConfigured()) {
-        await firestoreInsertNewsletterEmail(email);
+        await subscribe(email);
         saved = true;
       }
     } catch (e) {

@@ -1,5 +1,4 @@
 import {
-  FieldValue,
   getFirestore,
   type DocumentData,
   type Timestamp,
@@ -15,9 +14,6 @@ function projectsCollection(): string {
 }
 function membersCollection(): string {
   return process.env.FIRESTORE_MEMBERS_COLLECTION?.trim() || "members";
-}
-function newsletterCollection(): string {
-  return process.env.FIRESTORE_NEWSLETTER_COLLECTION?.trim() || "newsletter_emails";
 }
 function sponsorPartnersCollection(): string {
   return process.env.FIRESTORE_SPONSOR_PARTNERS_COLLECTION?.trim() || "sponsor_partners";
@@ -265,14 +261,4 @@ export async function firestoreGetSponsorPartners(): Promise<SponsorPartner[]> {
     return a.id - b.id;
   });
   return rows;
-}
-
-export async function firestoreInsertNewsletterEmail(email: string): Promise<void> {
-  const trimmed = email.trim();
-  if (!trimmed) return;
-  await db().collection(newsletterCollection()).add({
-    email: trimmed,
-    createdAt: FieldValue.serverTimestamp(),
-    source: "website",
-  });
 }
