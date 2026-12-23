@@ -118,8 +118,8 @@ for (const variant of ["embedded", "standalone"] as const) {
     assert.equal(conversions().length, 0, "no conversion before the thank-you page");
 
     await openThanksPage();
-    assert.ok(screen.getByText("Mulțumim! Am primit Formularul 230."));
-    assert.ok(screen.getByTitle("Formular 230"));
+    assert.equal(screen.getAllByText("Mulțumim! Am primit Formularul 230.").length, 1);
+    assert.equal(screen.getAllByTitle("Formular 230").length, 1);
     assert.deepEqual(conversions(), [
       ["event", "conversion", { send_to: "AW-000TEST/label230" }],
     ]);
@@ -159,7 +159,7 @@ test("refresh of the thank-you page sends nothing more", async () => {
   reloadPage();
   await openThanksPage();
   assert.equal(conversions().length, 0);
-  assert.equal(screen.queryByTitle("Formular 230"), null);
+  assert.equal(screen.queryAllByTitle("Formular 230").length, 0);
 });
 
 test("direct visit sends nothing", async () => {
@@ -173,7 +173,7 @@ test("refused cookies: thank-you page works, no tag, no conversion", async () =>
   serverAnswers(saved);
   await submitForm("standalone");
   await openThanksPage();
-  assert.ok(screen.getByTitle("Formular 230"));
+  assert.equal(screen.getAllByTitle("Formular 230").length, 1);
   assert.equal(googleScripts(), 0);
   assert.deepEqual(dataLayer(), []);
   // Accepting later must not send the old submit.
@@ -204,7 +204,7 @@ test("no environment variables: the form still works, nothing loads", async () =
   await submitForm("standalone");
   assert.deepEqual(pushed, ["/230/multumim"]);
   await openThanksPage();
-  await waitFor(() => assert.ok(screen.getByTitle("Formular 230")));
+  await waitFor(() => assert.equal(screen.getAllByTitle("Formular 230").length, 1));
   assert.equal(googleScripts(), 0);
   assert.equal(sessionStorage.length, 0);
 });
@@ -241,9 +241,9 @@ test("send with nothing filled in: goes to the first field and marks every probl
   openForm();
   await send();
   assert.deepEqual([scrolledTo, focused()], ["nume", "nume"]);
-  assert.ok(document.querySelector("form.was-validated"));
-  assert.ok(screen.getByText("Semnătura este obligatorie."));
-  assert.ok(screen.getByText("Acest acord este obligatoriu pentru trimiterea formularului."));
+  assert.equal(document.querySelectorAll("form.was-validated").length, 1);
+  assert.equal(screen.getAllByText("Semnătura este obligatorie.").length, 1);
+  assert.equal(screen.getAllByText("Acest acord este obligatoriu pentru trimiterea formularului.").length, 1);
 });
 
 for (const [what, id, value] of [
@@ -292,8 +292,8 @@ test("the server refuses the signature: the pad is emptied and marked", async ()
   fillIn();
   touchPad();
   await send();
-  assert.ok(screen.getByText("Semnează aici"));
-  assert.ok(screen.getByText("Semnătura este obligatorie."));
+  assert.equal(screen.getAllByText("Semnează aici").length, 1);
+  assert.equal(screen.getAllByText("Semnătura este obligatorie.").length, 1);
 });
 
 test("send without the agreement: goes to it", async () => {

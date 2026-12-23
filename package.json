@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 8080",
     "lint": "eslint src scripts tests next.config.ts eslint.config.mjs",
-    "test": "tsx --tsconfig tests/tsconfig.json --test tests/*.test.ts tests/*.test.tsx",
+    "test": "npm run test:files -- tests/*.test.ts tests/*.test.tsx",
+    "test:files": "node tests/limit.mjs 60 3 tsx --tsconfig tests/tsconfig.json --test",
     "migrate:photos:firebase": "tsx scripts/migrate-photos-to-firebase.ts",
     "gmail:oauth-token": "tsx scripts/gmail-oauth-refresh-token.ts"
   },

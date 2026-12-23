@@ -38,7 +38,7 @@ test("contact: one conversion after success, without what was typed", async () =
 
 test("contact: no conversion when sending fails", async () => {
   await sendMessage(false);
-  assert.ok(screen.getByRole("alert"));
+  assert.equal(screen.getAllByRole("alert").length, 1);
   assert.equal(conversions().length, 0);
 });
 
@@ -67,7 +67,7 @@ test("newsletter: a failed save shows an error and is never counted later", () =
   openNewsletter({});
   fireEvent.submit(document.querySelector("form")!);
   openNewsletter({ subscribed: "0" });
-  assert.ok(screen.getByRole("alert"));
+  assert.equal(screen.getAllByRole("alert").length, 1);
   openNewsletter({ subscribed: "1" });
   assert.equal(conversions().length, 0);
 });

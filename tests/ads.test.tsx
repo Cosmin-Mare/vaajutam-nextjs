@@ -29,7 +29,7 @@ for (const name of Object.keys(ADS_ENV)) {
 
 test("before a choice: banner shown, nothing loaded", () => {
   render(page);
-  assert.ok(screen.getByText("Accept"));
+  assert.equal(screen.getAllByText("Accept").length, 1);
   assert.equal(screen.getByText("Accept").className, screen.getByText("Refuz").className);
   trackConversion("contact");
   assert.equal(googleScripts(), 0);
@@ -42,7 +42,7 @@ test("Refuz: nothing loads, now or on the next page", () => {
   cleanup();
   reloadPage();
   render(page);
-  assert.equal(screen.queryByText("Refuz"), null);
+  assert.equal(screen.queryAllByText("Refuz").length, 0);
   trackConversion("newsletter");
   assert.equal(googleScripts(), 0);
   assert.deepEqual(dataLayer(), []);
@@ -78,7 +78,7 @@ test("the footer link reopens the banner and the choice can be withdrawn", () =>
   setConsent("granted");
   document.cookie = "_gcl_au=test; path=/";
   render(page);
-  assert.equal(screen.queryByText("Refuz"), null);
+  assert.equal(screen.queryAllByText("Refuz").length, 0);
   fireEvent.click(screen.getByText("Setări cookie-uri"));
   fireEvent.click(screen.getByText("Refuz"));
   assert.equal(getConsent(), "denied");
