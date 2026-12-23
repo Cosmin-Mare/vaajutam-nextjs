@@ -28,13 +28,17 @@ export default function NewsletterPrivacyPage() {
         <ul>
           <li>adresa de e-mail;</li>
           <li>data abonării și, dacă e cazul, a dezabonării;</li>
+          <li>numele tău, dacă ni l-ai spus;</li>
+          <li>cum ai fost de acord, dacă ne-ai spus direct și nu te-ai abonat pe site;</li>
+          <li>grupul în care te-am pus, de exemplu voluntari, ca să îți trimitem ce te privește;</li>
           <li>ce numere ale newsletterului ți-am trimis, ca să nu primești același e-mail de două ori.</li>
         </ul>
 
         <h2>De ce și în ce temei</h2>
         <p>
           Folosim adresa doar ca să îți trimitem noutăți despre campaniile și proiectele asociației.
-          Temeiul este acordul tău, dat când te abonezi.
+          Temeiul este acordul tău, dat când te abonezi pe site sau când ne spui direct că vrei să le
+          primești.
         </p>
 
         <h2>Cine mai are acces</h2>

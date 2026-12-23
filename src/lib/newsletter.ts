@@ -4,7 +4,7 @@ import { getAdminApp } from "@/lib/firebase-admin";
 
 /**
  * Newsletter addresses. The admin app reads the same collection and sends the emails, so
- * the document id, `status` and `token` must stay in step with its `src/lib/newsletter.ts`.
+ * the document id, `status` and `token` must stay in step with its `src/lib/newsletter-people.ts`.
  *
  * Each address has one document, whose id is a hash of the address. Sign-ups from before
  * this have random ids and no status; the admin treats them as subscribed until a hashed
@@ -31,12 +31,15 @@ export function subscriberId(email: string): string {
   return createHash("sha256").update(email).digest("hex");
 }
 
-/** Saves the address once. Someone who had unsubscribed is subscribed again. */
+/**
+ * Saves the address once. Someone who had unsubscribed is subscribed again. Someone the admin
+ * added by hand (`source: "admin"`) now has a sign-up of their own, which is better proof.
+ */
 export async function subscribe(email: string): Promise<void> {
   const ref = collection().doc(subscriberId(email));
   await ref.firestore.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (snap.exists && snap.get("status") !== "unsubscribed") return;
+    if (snap.exists && snap.get("status") !== "unsubscribed" && snap.get("source") !== "admin") return;
     tx.set(
       ref,
       {

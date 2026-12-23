@@ -62,6 +62,18 @@ test("someone the admin unsubscribed gets a token when they come back", { skip }
   assert.match(token, /^[0-9a-f]{48}$/);
 });
 
+test("someone added by hand who signs up on the site is recorded as doing so, once", { skip }, async () => {
+  const token = "a".repeat(48);
+  await col().doc(subscriberId(EMAIL)).set({ email: EMAIL, name: "Ion", status: "active", source: "admin", consentNote: "fișă", token });
+  await subscribe(EMAIL);
+  const first = await saved();
+  assert.deepEqual([first.source, first.status, first.name, first.token], ["website", "active", "Ion", token]);
+  assert.ok(first.consentVersion && first.consentAt);
+  await subscribe(EMAIL);
+  assert.equal((await saved()).consentAt.toMillis(), first.consentAt.toMillis());
+  assert.equal(await unsubscribe(subscriberId(EMAIL), token), true);
+});
+
 test("opening the link changes nothing; the button does", { skip }, async () => {
   await subscribe(EMAIL);
   const { token } = await saved();

@@ -54,8 +54,9 @@ Built pro bono by [Cosmin Mare](https://mare-cosmin.ro/en/).
 
 The form on the homepage and `/noutati` saves each address once in Firestore (`newsletter_emails`).
 Every newsletter has an unsubscribe link to `/api/newsletter/unsubscribe`. Newsletters are written
-and sent from the admin site, which uses the same collection and the same id and token rules
-(`src/lib/newsletter.ts` in both projects): change them together.
+and sent from the admin site, to everyone, to lists or to chosen people. It uses the same collection
+and the same id and token rules (`src/lib/newsletter.ts` here, `src/lib/newsletter-people.ts` there):
+change them together.
 
 `tests/newsletter-store.test.ts` needs the Firestore emulator and is skipped without it:
 
