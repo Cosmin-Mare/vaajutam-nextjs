@@ -155,16 +155,16 @@ export function DonationSections() {
               Direcționează 20% din impozit către copiii din Dej, fără niciun cost pentru firmă.
             </p>
             <p>
-              20% din impozitul pe profit sau pe venit datorat statului poate merge, prin
-              sponsorizare, către Asociația Vă Ajutăm din Dej.
+              20% din impozitul pe profit datorat statului poate merge, prin sponsorizare, către
+              Asociația Vă Ajutăm din Dej.
             </p>
           </div>
           <div>
             <h3 className="help-steps-title">Pașii sponsorizării</h3>
             <ol className="help-steps">
               <li>
-                Calculați suma: 20% din impozitul pe profit sau pe venit, în limita a 0,75% din
-                cifra de afaceri.
+                Calculați suma: 20% din impozitul pe profit, în limita a 0,75% din cifra de
+                afaceri.
               </li>
               <li>
                 Descărcați și completați{" "}
