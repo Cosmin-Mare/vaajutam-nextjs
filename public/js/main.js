@@ -9,7 +9,7 @@
       currentScrollTop = a;
       if (c < currentScrollTop && a > b + b) {
         navbar.classList.add("scrollUp");
-      } else if (c > currentScrollTop && !(a <= b)) {
+      } else if (c > currentScrollTop) {
         navbar.classList.remove("scrollUp");
       }
       c = currentScrollTop;
