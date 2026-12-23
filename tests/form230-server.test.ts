@@ -5,18 +5,43 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
+import UPNG from "@pdf-lib/upng";
 import { DocumentReference, Query } from "firebase-admin/firestore";
+import { JWT } from "google-auth-library";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import {
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  StandardFonts,
+  decodePDFRawStream,
+} from "pdf-lib";
 import { FORM230_CAMPAIGN } from "@/lib/form230-config";
 import submitHandler from "@/pages/api/cum-pot-ajuta";
 import checkCnpHandler from "@/pages/api/form230/check-cnp";
 import newsletterHandler from "@/pages/api/newsletter";
 import { getServerSideProps as sitemap } from "@/pages/sitemap.xml";
 
-// 1×1 PNG and an invented person.
-const SIGNATURE =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+type Box = [x: number, y: number, width: number, height: number];
+
+/** What the signature pad sends from a phone: dark strokes on an opaque light grey, 3 pixels per point. */
+function padPng(strokes: Box[], width = 1029, height = 720): string {
+  const rgba = new Uint8Array(width * height * 4);
+  for (let i = 0; i < rgba.length; i += 4) rgba.set([248, 249, 250, 255], i);
+  for (const [x0, y0, w, h] of strokes) {
+    for (let y = y0; y < y0 + h; y++) {
+      for (let x = x0; x < x0 + w; x++) rgba.set([20, 20, 20, 255], (y * width + x) * 4);
+    }
+  }
+  return `data:image/png;base64,${Buffer.from(UPNG.encode([rgba.buffer], width, height, 0)).toString("base64")}`;
+}
+
+// Two strokes that together cover 600×300 pixels, and an invented person.
+const SIGNATURE = padPng([
+  [200, 150, 9, 300],
+  [200, 441, 600, 9],
+]);
 const PERSON = {
   nume: "Popescu-Test",
   prenume: "Ion-Test",
@@ -83,9 +108,10 @@ beforeEach(() => {
   logged.length = 0;
 });
 
-async function submit() {
+async function submit(changes: Record<string, string> = {}) {
   const fd = new FormData();
-  for (const [k, v] of Object.entries({ ...PERSON, an: "2", gdpr: "on", signature: SIGNATURE, source: "230" })) {
+  const fields = { ...PERSON, an: "2", gdpr: "on", signature: SIGNATURE, source: "230", ...changes };
+  for (const [k, v] of Object.entries(fields)) {
     fd.set(k, v);
   }
   const res = await fetch(`${base}/submit`, { method: "POST", body: fd });
@@ -94,6 +120,48 @@ async function submit() {
 
 const post = (path: string, body: unknown) =>
   fetch(base + path, { method: "POST", body: JSON.stringify(body), redirect: "manual" });
+
+/** The first page of a generated PDF and its drawing instructions. */
+async function readPage(pdfBase64: unknown) {
+  const page = (await PDFDocument.load(Buffer.from(String(pdfBase64), "base64"))).getPage(0);
+  const contents = page.node.normalizedEntries().Contents!;
+  let ops = "";
+  for (let i = 0; i < contents.size(); i++) {
+    const stream = contents.lookup(i);
+    const bytes =
+      stream instanceof PDFRawStream
+        ? decodePDFRawStream(stream).decode()
+        : (stream as unknown as { getUnencodedContents(): Uint8Array }).getUnencodedContents();
+    ops += Buffer.from(bytes).toString("latin1");
+  }
+  const images = page.node.Resources()!.lookup(PDFName.of("XObject"), PDFDict);
+  return { ops, image: (name: string) => images.lookup(PDFName.of(name)) as PDFRawStream };
+}
+
+/** Where the signature was drawn, in points, and whether the form shows through behind it. */
+async function drawnSignature(pdfBase64: unknown) {
+  const { ops, image } = await readPage(pdfBase64);
+  const m = ops.match(
+    /1 0 0 1 ([\d.]+) ([\d.]+) cm\s+\S+ \S+ \S+ \S+ 0 0 cm\s+([\d.]+) 0 0 ([\d.]+) 0 0 cm\s+\S+ \S+ \S+ \S+ 0 0 cm\s+\/(Image-\d+) Do/
+  );
+  assert.ok(m, "no image on the page");
+  const [x, y, width, height] = m.slice(1, 5).map(Number) as Box;
+  const seeThrough = image(m[5]!).dict.has(PDFName.of("SMask"));
+  return { x, y, width, height, seeThrough };
+}
+
+/** What our code wrote on the form, with the size of each text and the point where it ends. */
+async function writtenTexts(pdfBase64: unknown) {
+  const { ops } = await readPage(pdfBase64);
+  const helvetica = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+  return [...ops.matchAll(/\/Helvetica-\d+ ([\d.]+) Tf[^<]*?1 0 0 1 ([\d.]+) [\d.]+ Tm\s*<([0-9A-F]+)> Tj/gi)].map((m) => {
+    const text = Buffer.from(m[3]!, "hex").toString("latin1");
+    const size = Number(m[1]);
+    // Letter by letter, as the PDF shows them: measured whole, some pairs count as closer together.
+    const width = [...text].reduce((sum, ch) => sum + helvetica.widthOfTextAtSize(ch, size), 0);
+    return { text, size, to: Number(m[2]) + width };
+  });
+}
 
 function assertNoPersonalDataLogged() {
   for (const value of Object.values(PERSON)) {
@@ -123,24 +191,123 @@ test("a saved form carries the campaign years and is confirmed", async () => {
 
 test("the PDF shows 2026 in the year boxes and no leftover 2025", async () => {
   const { body } = await submit();
-  const doc = await PDFDocument.load(Buffer.from(String(body.pdfBase64), "base64"));
-  const contents = doc.getPage(0).node.normalizedEntries().Contents!;
-  let ops = "";
-  for (let i = 0; i < contents.size(); i++) {
-    const stream = contents.lookup(i);
-    if (stream instanceof PDFRawStream) ops += Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
-    else ops += Buffer.from((stream as unknown as { getUnencodedContents(): Uint8Array }).getUnencodedContents()).toString("latin1");
-  }
+  const { ops, image } = await readPage(body.pdfBase64);
   const digits = [...ops.matchAll(/1 0 0 1 ([\d.]+) 727\.4 Tm\s*<(\w+)> Tj/g)]
     .sort((a, b) => Number(a[1]) - Number(b[1]))
     .map((m) => String.fromCharCode(parseInt(m[2]!, 16)))
     .join("");
   assert.equal(digits, "2026");
-  const year = doc.getPage(0).node.Resources()!.lookup(PDFName.of("XObject")) as unknown as {
-    lookup(n: PDFName): PDFRawStream;
-  };
-  const box = Buffer.from(decodePDFRawStream(year.lookup(PDFName.of("Fm0"))).decode()).toString("latin1");
+  const box = Buffer.from(decodePDFRawStream(image("Fm0")).decode()).toString("latin1");
   assert.ok(!box.includes("Tj"), "the template must leave the year empty");
+});
+
+test("the signature keeps its shape and sits on its box, between the lines of text", async () => {
+  const { body } = await submit();
+  const { x, y, width, height, seeThrough } = await drawnSignature(body.pdfBase64);
+  // The strokes cover 600×300 pixels; the empty part of the pad must not count.
+  assert.ok(Math.abs(width / height - 2) < 0.02, `drawn ${width} × ${height}`);
+  // The box is at x 137.8–271.9, y 100.5–115.2. The nearest text is at y 93 and 128.
+  assert.ok(Math.abs(x + width / 2 - 204.9) < 1 && Math.abs(y + height / 2 - 107.8) < 1, `centre off: ${x}, ${y}`);
+  assert.ok(x >= 137.8 && x + width <= 271.9, "wider than the box");
+  assert.ok(y >= 94 && y + height <= 127, "touches the text above or below");
+  assert.ok(height >= 20, "too small to read when printed");
+  assert.ok(seeThrough, "the pad's grey background covers the form");
+});
+
+test("a wide signature is limited by the width of the box, not squashed", async () => {
+  const { body } = await submit({ signature: padPng([[15, 300, 1000, 9], [15, 300, 9, 100]]) });
+  const { x, width, height } = await drawnSignature(body.pdfBase64);
+  assert.ok(Math.abs(width / height - 10) < 0.1, `drawn ${width} × ${height}`);
+  assert.ok(x >= 137.8 && x + width <= 271.9);
+});
+
+test("the signature is also saved exactly as it was drawn", async () => {
+  await submit();
+  assert.equal(written[0]!.signaturePng, SIGNATURE);
+});
+
+test("if the strokes cannot be cut out, the whole image is used and the form is not lost", async (t) => {
+  t.mock.method(UPNG, "encode", () => {
+    throw new Error("out of memory");
+  });
+  const { status, body } = await submit();
+  assert.equal(status, 200);
+  const { width, height } = await drawnSignature(body.pdfBase64);
+  assert.ok(Math.abs(width / height - 1029 / 720) < 0.02, `drawn ${width} × ${height}`);
+});
+
+test("an empty signature is refused, not saved", async () => {
+  const { status, body } = await submit({ signature: padPng([]) });
+  assert.deepEqual([status, body.error, written.length], [400, "semnatura", 0]);
+});
+
+for (const [what, nume, onPdf] of [
+  ["the Hungarian ő and ű", "Erdős-Fűzesi", "Erdos-Fuzesi"],
+  ["the older ş and ţ", "\u015Etefan-Iona\u0163", "Stefan-Ionat"],
+  ["letters that are more than an accent", "Łukasz-Đorđević-Yıldız", "Lukasz-Dordevic-Yildiz"],
+  ["a hyphen from a word processor", "Popescu\u2011Test", "Popescu-Test"],
+  ["accents typed separately", "Ștefănuț".normalize("NFD"), "Stefanut"],
+  ["letters the PDF already had", "Müller-Kovács", "Müller-Kovács"],
+] as const) {
+  test(`a name with ${what} is accepted and written on the PDF`, async () => {
+    const { status, body } = await submit({ nume });
+    assert.equal(status, 200, String(body.error));
+    assert.equal(written[0]!.nume, nume.normalize("NFC"));
+    const texts = (await writtenTexts(body.pdfBase64)).map((t) => t.text);
+    assert.ok(texts.includes(onPdf), texts.join(" | "));
+  });
+}
+
+test("long values are written smaller instead of running into the next box", async () => {
+  const { body } = await submit({
+    nume: "Constantinescu-Georgescu-Popescu-Test",
+    prenume: "Maria-Alexandra-Magdalena-Constantina-Elisabeta-Test",
+    judet: "Municipiul Bucuresti",
+    localitate: "Sat Manastirea, comuna Mica, judetul Cluj",
+  });
+  const texts = await writtenTexts(body.pdfBase64);
+  // Right edge of each box on the form.
+  for (const [start, edge] of [["Constantinescu", 254], ["Maria", 317], ["Municipiul", 317], ["Sat", 212]] as const) {
+    const t = texts.find((v) => v.text.startsWith(start))!;
+    assert.ok(t.to <= edge, `${t.text} ends at ${t.to.toFixed(1)}, the box at ${edge}`);
+  }
+});
+
+test("a long name in capitals stays in its box", async () => {
+  const { body } = await submit({ nume: "TAVY-LAVY-VATAVA-TATAVY-AVRAM-TEST" });
+  const { to } = (await writtenTexts(body.pdfBase64)).find((v) => v.text.startsWith("TAVY"))!;
+  assert.ok(to <= 254, `ends at ${to.toFixed(1)}, the box at 254`);
+});
+
+test("a short value keeps the normal size", async () => {
+  const { body } = await submit();
+  assert.equal((await writtenTexts(body.pdfBase64)).find((v) => v.text === PERSON.nume)?.size, 11);
+});
+
+test("a name without Latin letters is refused as a wrong field, not as a missing signature", async () => {
+  const { status, body } = await submit({ nume: "Іванов" });
+  assert.deepEqual([status, body.error, written.length], [400, "fields", 0]);
+});
+
+test("if Google Drive never answers, the form is still saved, without the copy", { timeout: 5000 }, async (t) => {
+  const drive = { GOOGLE_CLIENT_EMAIL: "drive@test", GOOGLE_PRIVATE_KEY: "test", GOOGLE_DRIVE_FOLDER_ID: "test" };
+  Object.assign(process.env, drive);
+  t.after(() => Object.keys(drive).forEach((name) => delete process.env[name]));
+  const driveAsked = new Promise<void>((asked) => {
+    t.mock.method(JWT.prototype, "authorize", () => {
+      // Only from here on: the request itself needs a clock that runs.
+      t.mock.timers.enable({ apis: ["setTimeout"] });
+      asked();
+      return new Promise(() => {});
+    });
+  });
+  const sent = submit();
+  await driveAsked;
+  t.mock.timers.tick(10_000);
+  t.mock.timers.reset();
+  const { status, body } = await sent;
+  assert.deepEqual([status, body.saved, written.length], [200, true, 1]);
+  assertNoPersonalDataLogged();
 });
 
 test("a failed save is an error, not a success, and logs no personal data", async () => {

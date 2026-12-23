@@ -10,6 +10,18 @@ export type MobileSignaturePadHandle = {
   resize: () => void;
 };
 
+/** A tap leaves a mark smaller than this, in pixels. It is not a signature. */
+const MIN_SIZE = 20;
+
+function isSigned(pad: SignaturePad): boolean {
+  const points = pad.toData().flatMap((stroke) => stroke.points);
+  const size = (axis: "x" | "y") => {
+    const at = points.map((point) => point[axis]);
+    return Math.max(...at) - Math.min(...at);
+  };
+  return points.length > 0 && Math.max(size("x"), size("y")) >= MIN_SIZE;
+}
+
 type Props = {
   invalid?: boolean;
   onSignedChange?: (signed: boolean) => void;
@@ -25,6 +37,7 @@ export const MobileSignaturePad = forwardRef<MobileSignaturePadHandle, Props>(fu
   const drawingRef = useRef(false);
   const resizeRef = useRef<() => void>(() => undefined);
   const [blank, setBlank] = useState(true);
+  const missing = invalid && blank;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,7 +55,7 @@ export const MobileSignaturePad = forwardRef<MobileSignaturePadHandle, Props>(fu
     });
     padRef.current = pad;
 
-    const syncBlank = () => setBlank(pad.isEmpty());
+    const syncBlank = () => setBlank(!isSigned(pad));
     const onBegin = () => {
       drawingRef.current = true;
       setBlank(false);
@@ -107,7 +120,7 @@ export const MobileSignaturePad = forwardRef<MobileSignaturePadHandle, Props>(fu
   }, [blank, onSignedChange]);
 
   useImperativeHandle(ref, () => ({
-    isEmpty: () => padRef.current?.isEmpty() ?? true,
+    isEmpty: () => !padRef.current || !isSigned(padRef.current),
     toDataURL: () => padRef.current?.toDataURL("image/png") ?? "",
     clear: () => {
       padRef.current?.clear();
@@ -124,9 +137,10 @@ export const MobileSignaturePad = forwardRef<MobileSignaturePadHandle, Props>(fu
       <p className="signature-hint">Semnează cu degetul sau cu mouse-ul, în chenar.</p>
       <div
         ref={wrapRef}
+        tabIndex={-1}
         className={
           "signature-wrap" +
-          (invalid ? " signature-wrap-invalid" : "") +
+          (missing ? " signature-wrap-invalid" : "") +
           (!blank ? " signature-wrap-ok" : "")
         }
       >
@@ -143,7 +157,7 @@ export const MobileSignaturePad = forwardRef<MobileSignaturePadHandle, Props>(fu
       >
         Șterge semnătura
       </button>
-      {invalid ? (
+      {missing ? (
         <div className="invalid-feedback d-block">Semnătura este obligatorie.</div>
       ) : null}
     </div>

@@ -31,10 +31,16 @@ export default function Form230ThanksPage() {
       <PageHeader
         title="Mulțumim! Am primit Formularul 230."
         lead={
-          <p>
-            Ne ocupăm noi de depunerea la ANAF. Dacă ai greșit ceva, scrie-ne la{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-          </p>
+          <>
+            <p>
+              Ne ocupăm noi de depunerea la ANAF. Dacă ai greșit ceva, scrie-ne la{" "}
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+            </p>
+            <p>
+              După depunere, ANAF îți va trimite o scrisoare de confirmare. Dacă datele sunt
+              corecte, nu trebuie să răspunzi.
+            </p>
+          </>
         }
       >
         <div className="page-header-actions">

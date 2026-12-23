@@ -6,6 +6,7 @@ import { isFirebaseConfigured } from "@/lib/firebase-admin";
 import { firestoreInsertForm230 } from "@/lib/firestore-form230";
 import { generateDonationPdf } from "@/lib/pdf-donation";
 import {
+  type DriveUploadResult,
   driveEnvPresence,
   isDriveUploadConfigured,
   uploadPdfToDrive,
@@ -17,11 +18,18 @@ export const config = {
   },
 };
 
+/** ANAF has every taxpayer's name in Latin letters, and the PDF has no others. */
+const LATIN_LETTER = /\p{Script=Latin}/u;
+
+/** The copy in Google Drive is only a backup, so a slow Drive must not cost us the form. */
+const DRIVE_LIMIT_MS = 10_000;
+
 function field(fields: Record<string, string | string[] | undefined>, name: string): string {
   const v = fields[name];
   if (v == null) return "";
   const first = Array.isArray(v) ? v[0] : v;
-  return typeof first === "string" ? first : "";
+  // Pasted text can carry its accents as separate characters.
+  return typeof first === "string" ? first.normalize("NFC") : "";
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -53,7 +61,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (gdpr !== "on") {
     return res.status(400).json({ ok: false, error: "gdpr" });
   }
-  if (!nume || !prenume || !localitate || !judet) {
+  if (![nume, prenume, localitate, judet].every((v) => LATIN_LETTER.test(v))) {
     return res.status(400).json({ ok: false, error: "fields" });
   }
   if (an !== "1" && an !== "2") {
@@ -100,8 +108,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   let driveFileId: string | undefined;
   if (isDriveUploadConfigured()) {
+    let limit: NodeJS.Timeout | undefined;
     try {
-      const driveResult = await uploadPdfToDrive(pdfBuffer, fileName);
+      const driveResult = await Promise.race([
+        uploadPdfToDrive(pdfBuffer, fileName),
+        new Promise<DriveUploadResult>((giveUp) => {
+          limit = setTimeout(giveUp, DRIVE_LIMIT_MS, { ok: false, skipped: false, error: "no answer in time" });
+        }),
+      ]);
       if (driveResult.ok) {
         driveFileId = driveResult.fileId;
         console.info("[cum-pot-ajuta] Drive backup ok", {
@@ -116,6 +130,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.error("[cum-pot-ajuta] Drive upload unexpected error", {
         detail: errorLabel(e),
       });
+    } finally {
+      clearTimeout(limit);
     }
   } else {
     const g = globalThis as typeof globalThis & { __vaajutamDriveDisabledLog?: boolean };

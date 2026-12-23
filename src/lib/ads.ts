@@ -126,11 +126,30 @@ export function trackConversion(conversion: Conversion) {
   });
 }
 
-const pendingKey = (conversion: Conversion) => `va-pending-${conversion}`;
+/**
+ * The ad click's ID, as a query string for the next page. Only needed while the cookie banner is
+ * unanswered: Google's tag reads the ID from the address of the page where the visitor accepts.
+ * It stays in the address, since nothing may be stored before that.
+ */
+export function adClickQuery(): string {
+  if (!adsConfig() || getConsent() !== null) return "";
+  const here = new URLSearchParams(window.location.search);
+  const ids = ["gclid", "gbraid", "wbraid"].filter((name) => here.get(name));
+  return ids.length ? `?${new URLSearchParams(ids.map((name) => [name, here.get(name)!]))}` : "";
+}
 
-/** Leaves a one-use mark for the page that opens after a successful submit. */
+const pendingKey = (conversion: Conversion) => `va-pending-${conversion}`;
+const pendingInMemory = new Set<Conversion>();
+
+/**
+ * Leaves a one-use mark for the page that opens after a successful submit. While the cookie banner is
+ * unanswered nothing may be stored, so the mark is kept in memory and does not survive a page reload.
+ */
 export function markConversionPending(conversion: Conversion) {
   if (!adsConfig()) return;
+  const consent = getConsent();
+  if (consent === null) pendingInMemory.add(conversion);
+  if (consent !== "granted") return;
   try {
     window.sessionStorage.setItem(pendingKey(conversion), "1");
   } catch {
@@ -140,12 +159,13 @@ export function markConversionPending(conversion: Conversion) {
 
 /** Removes the mark and says whether it was there. */
 export function takePendingConversion(conversion: Conversion): boolean {
+  const inMemory = pendingInMemory.delete(conversion);
   try {
-    const found = window.sessionStorage.getItem(pendingKey(conversion)) === "1";
+    const stored = window.sessionStorage.getItem(pendingKey(conversion)) === "1";
     window.sessionStorage.removeItem(pendingKey(conversion));
-    return found;
+    return inMemory || stored;
   } catch {
-    return false;
+    return inMemory;
   }
 }
 

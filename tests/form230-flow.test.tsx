@@ -6,7 +6,10 @@ import { RouterContext } from "next/dist/shared/lib/router-context.shared-runtim
 import type { NextRouter } from "next/router";
 import SignaturePad from "signature_pad";
 import { CumPotAjutaForm } from "@/components/cum-pot-ajuta/CumPotAjutaForm";
-import { setConsent } from "@/lib/ads";
+import { setConsent, takePendingConversion } from "@/lib/ads";
+import { FORM230_CAMPAIGN } from "@/lib/form230-config";
+import Formular230Page from "@/pages/230";
+import Form230PrivacyPage from "@/pages/230/confidentialitate";
 import Form230ThanksPage from "@/pages/230/multumim";
 
 // Invented person; the CNP only has a valid checksum.
@@ -21,10 +24,24 @@ const SIGNATURE = "data:image/png;base64,U0VNTkFUVVJB";
 
 const ctx = new Proxy({}, { get: () => () => undefined, set: () => true });
 HTMLCanvasElement.prototype.getContext = (() => ctx) as never;
-SignaturePad.prototype.isEmpty = () => false;
+let signed: boolean | "tap";
+SignaturePad.prototype.toData = () => {
+  if (!signed) return [];
+  const end = signed === "tap" ? { x: 12, y: 11 } : { x: 130, y: 50 };
+  return [{ points: [{ x: 10, y: 10 }, end] }] as never;
+};
 SignaturePad.prototype.toDataURL = () => SIGNATURE;
 URL.createObjectURL = () => "blob:http://localhost/test";
 URL.revokeObjectURL = () => undefined;
+
+// jsdom cannot scroll, so keep the name of the element the page was sent to. Names, not elements:
+// on a mismatch assert would print the whole page.
+const nameOf = (el: Element | null) => el?.id || el?.className || "";
+let scrolledTo: string;
+HTMLElement.prototype.scrollIntoView = function () {
+  scrolledTo = nameOf(this);
+};
+const focused = () => nameOf(document.activeElement);
 
 let pushed: string[];
 let logged: string[];
@@ -32,6 +49,10 @@ const realConsole = { ...console };
 
 beforeEach(() => {
   resetBrowser();
+  takePendingConversion("form230_submit");
+  window.history.replaceState(null, "", "/230");
+  signed = true;
+  scrolledTo = "";
   pushed = [];
   logged = [];
   for (const m of ["log", "info", "warn", "error"] as const) {
@@ -50,20 +71,37 @@ function serverAnswers(submit: () => Response | Promise<Response>) {
 
 const saved = () => Response.json({ ok: true, saved: true, pdfBase64: btoa("%PDF-test") });
 
-async function submitForm(variant: "embedded" | "standalone") {
+function openForm(variant: "embedded" | "standalone" = "standalone") {
   const router = { push: async (url: string) => pushed.push(url) } as unknown as NextRouter;
   render(
     <RouterContext.Provider value={router}>
       <CumPotAjutaForm variant={variant} />
     </RouterContext.Provider>
   );
-  for (const [name, value] of Object.entries(PERSON)) {
-    fireEvent.change(document.getElementById(name)!, { target: { value } });
+}
+
+const input = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+function fillIn(values: Partial<typeof PERSON> = {}) {
+  for (const [name, value] of Object.entries({ ...PERSON, ...values })) {
+    fireEvent.change(input(name), { target: { value } });
   }
-  fireEvent.click(document.getElementById("gdpr")!);
-  await act(async () => {
-    fireEvent.submit(document.querySelector("form")!);
+  fireEvent.click(input("gdpr"));
+}
+
+const send = () => act(async () => void fireEvent.click(document.getElementById("save")!));
+
+function touchPad() {
+  const touch = { bubbles: true, pointerId: 1, isPrimary: true, buttons: 1, clientX: 5, clientY: 5 };
+  act(() => {
+    document.querySelector("canvas")!.dispatchEvent(new window.PointerEvent("pointerdown", touch));
   });
+}
+
+async function submitForm(variant: "embedded" | "standalone") {
+  openForm(variant);
+  fillIn();
+  await send();
 }
 
 async function openThanksPage() {
@@ -153,6 +191,13 @@ test("no answer to the banner yet: waits, then sends once after Accept", async (
   assert.equal(conversions().length, 1);
 });
 
+test("sending the form before the cookie answer stores nothing on the device", async () => {
+  serverAnswers(saved);
+  await submitForm("standalone");
+  assert.deepEqual(pushed, ["/230/multumim"]);
+  assert.deepEqual([sessionStorage.length, localStorage.length, document.cookie], [0, 0, ""]);
+});
+
 test("no environment variables: the form still works, nothing loads", async () => {
   delete process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
   serverAnswers(saved);
@@ -162,4 +207,178 @@ test("no environment variables: the form still works, nothing loads", async () =
   await waitFor(() => assert.ok(screen.getByTitle("Formular 230")));
   assert.equal(googleScripts(), 0);
   assert.equal(sessionStorage.length, 0);
+});
+
+const AD_CLICK = "/230?utm_source=x&gclid=Test-Click_1&gbraid=Test-Click_2";
+const storedAnywhere = () => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, document.cookie]);
+
+test("from an ad, banner not answered: the click ID goes to the thank-you page and is not stored", async () => {
+  window.history.replaceState(null, "", AD_CLICK);
+  serverAnswers(saved);
+  await submitForm("standalone");
+  assert.deepEqual(pushed, ["/230/multumim?gclid=Test-Click_1&gbraid=Test-Click_2"]);
+  assert.ok(!storedAnywhere().includes("Test-Click"));
+});
+
+for (const choice of ["denied", "granted"] as const) {
+  // Refused: Google must not get it. Accepted: Google's tag has already read it on the form's page.
+  test(`from an ad, cookies ${choice}: the click ID is not carried along`, async () => {
+    window.history.replaceState(null, "", AD_CLICK);
+    setConsent(choice);
+    serverAnswers(saved);
+    await submitForm("standalone");
+    assert.deepEqual(pushed, ["/230/multumim"]);
+  });
+}
+
+const nothingSent = () => {
+  assert.fail("the form was sent");
+};
+
+test("send with nothing filled in: goes to the first field and marks every problem", async () => {
+  serverAnswers(nothingSent);
+  signed = false;
+  openForm();
+  await send();
+  assert.deepEqual([scrolledTo, focused()], ["nume", "nume"]);
+  assert.ok(document.querySelector("form.was-validated"));
+  assert.ok(screen.getByText("Semnătura este obligatorie."));
+  assert.ok(screen.getByText("Acest acord este obligatoriu pentru trimiterea formularului."));
+});
+
+for (const [what, id, value] of [
+  ["no surname", "nume", ""],
+  ["no first name", "prenume", ""],
+  ["a CNP that is too short", "cnp", "18001"],
+  ["a CNP with a wrong digit", "cnp", "1800101123451"],
+  ["no town", "localitate", ""],
+  ["no county", "judet", ""],
+  ["only a space as the county", "judet", " "],
+  ["only a dash as the town", "localitate", "-"],
+  ["a surname in Cyrillic", "nume", "Іванов"],
+] as const) {
+  test(`send with ${what}: goes to that field and marks it`, async () => {
+    serverAnswers(nothingSent);
+    openForm();
+    fillIn({ [id]: value });
+    await send();
+    assert.deepEqual([scrolledTo, focused()], [id, id]);
+    assert.ok(input(id).matches(".is-invalid, .was-validated :invalid"));
+  });
+}
+
+test("send without a signature: goes to the signature", async () => {
+  serverAnswers(nothingSent);
+  signed = false;
+  openForm();
+  fillIn();
+  await send();
+  assert.match(scrolledTo, /signature-wrap/);
+  assert.match(focused(), /signature-wrap-invalid/);
+});
+
+test("a tap on the pad is not a signature", async () => {
+  serverAnswers(nothingSent);
+  signed = "tap";
+  openForm();
+  fillIn();
+  await send();
+  assert.match(scrolledTo, /signature-wrap/);
+});
+
+test("the server refuses the signature: the pad is emptied and marked", async () => {
+  serverAnswers(() => Response.json({ ok: false, error: "semnatura" }, { status: 400 }));
+  openForm();
+  fillIn();
+  touchPad();
+  await send();
+  assert.ok(screen.getByText("Semnează aici"));
+  assert.ok(screen.getByText("Semnătura este obligatorie."));
+});
+
+test("send without the agreement: goes to it", async () => {
+  serverAnswers(nothingSent);
+  openForm();
+  fillIn();
+  fireEvent.click(input("gdpr"));
+  await send();
+  assert.deepEqual([scrolledTo, focused()], ["gdpr", "gdpr"]);
+});
+
+test("the messages go away as soon as the visitor signs and ticks the box", async () => {
+  serverAnswers(nothingSent);
+  signed = false;
+  openForm();
+  await send();
+  const messages = () =>
+    ["Semnătura este obligatorie.", "Acest acord este obligatoriu pentru trimiterea formularului."].filter(
+      (text) => screen.queryByText(text)
+    );
+  assert.equal(messages().length, 2);
+  fireEvent.click(input("gdpr"));
+  assert.deepEqual(messages(), ["Semnătura este obligatorie."]);
+  signed = true;
+  touchPad();
+  assert.deepEqual(messages(), []);
+});
+
+test("a CNP that already has a form: send goes back to it", async () => {
+  globalThis.fetch = (async (url: string) =>
+    url === "/api/cum-pot-ajuta" ? nothingSent() : Response.json({ duplicate: true })) as typeof fetch;
+  openForm();
+  fillIn();
+  await act(async () => void fireEvent.blur(input("cnp")));
+  await send();
+  assert.equal(scrolledTo, "cnp");
+});
+
+test("after the missing field is filled in, send works", async () => {
+  serverAnswers(saved);
+  openForm();
+  fillIn({ judet: "" });
+  await send();
+  assert.deepEqual(pushed, []);
+  fireEvent.change(input("judet"), { target: { value: PERSON.judet } });
+  await send();
+  assert.deepEqual(pushed, ["/230/multumim"]);
+});
+
+const pageSays = (text: string) =>
+  assert.ok(document.body.textContent!.includes(text), `missing on the page: ${text}`);
+
+for (const variant of ["embedded", "standalone"] as const) {
+  test(`the form says who can sign (${variant})`, () => {
+    openForm(variant);
+    pageSays(
+      `Poți semna dacă ai avut salariu în ${FORM230_CAMPAIGN.incomeYear}. Din pensie nu se mai poate redirecționa.`
+    );
+  });
+}
+
+test("/230 says who we are and links to the projects and the team", () => {
+  render(
+    <RouterContext.Provider value={{} as NextRouter}>
+      <Formular230Page />
+    </RouterContext.Provider>
+  );
+  pageSays("Suntem voluntari din Dej, județul Cluj, și ajutăm din 2020. Vezi proiectele și echipa.");
+  const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  assert.equal(href("proiectele"), "/proiecte");
+  assert.equal(href("echipa"), "/despre-noi");
+});
+
+test("the privacy notice opens in a new tab, so what was filled in is kept", () => {
+  openForm();
+  const notice = screen.getByRole("link", { name: "Informare privind datele personale" });
+  assert.equal(notice.getAttribute("target"), "_blank");
+});
+
+test("the privacy notice has no way back that leads to an empty form", () => {
+  render(<Form230PrivacyPage />);
+  assert.equal(document.querySelectorAll('a[href="/230"]').length, 0);
+});
+
+test("the thank-you page says that ANAF will write and needs no answer", async () => {
+  await openThanksPage();
+  pageSays("ANAF îți va trimite o scrisoare de confirmare. Dacă datele sunt corecte, nu trebuie să răspunzi.");
 });

@@ -7,10 +7,14 @@ import {
   MobileSignaturePad,
   type MobileSignaturePadHandle,
 } from "@/components/cum-pot-ajuta/MobileSignaturePad";
-import { markConversionPending } from "@/lib/ads";
+import { adClickQuery, markConversionPending } from "@/lib/ads";
 import { cnpFieldStatus, normalizeCnp } from "@/lib/cnp";
+import { FORM230_CAMPAIGN } from "@/lib/form230-config";
 import { keepForm230Pdf } from "@/lib/form230-pdf-handoff";
 import { useHydrated } from "@/lib/use-hydrated";
+
+/** The server's rule too: a name or a place has at least one Latin letter. */
+const HAS_LETTER = ".*\\p{Script=Latin}.*";
 
 type Props = {
   variant?: "embedded" | "standalone";
@@ -26,10 +30,13 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
   const [cnpDuplicate, setCnpDuplicate] = useState(false);
   const [semnaturaInvalida, setSemnaturaInvalida] = useState(false);
   const [gdprInvalid, setGdprInvalid] = useState(false);
+  /** Send was pressed with something missing: from then on the missing parts are marked. */
+  const [incomplete, setIncomplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const cnpStatus = cnpFieldStatus(cnp);
-  const cnpBlocked = cnpStatus === "invalid" || cnpDuplicate;
+  const cnpOk = cnpStatus === "valid" && !cnpDuplicate;
+  const cnpTooShort = incomplete && cnpStatus === "incomplete";
 
   return (
     <section id="formular-230" className={variant === "standalone" ? "formular-230-standalone" : ""}>
@@ -45,36 +52,36 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
         ) : (
           <h2 className="visually-hidden">Completează formularul</h2>
         )}
+        <p className="help-form-lead">
+          Poți semna dacă ai avut salariu în {FORM230_CAMPAIGN.incomeYear}. Din pensie nu se mai
+          poate redirecționa.
+        </p>
         <ol className="help-form-steps">
           <li>1. Datele tale</li>
           <li>2. Semnătura</li>
           <li>3. Trimite</li>
         </ol>
         <form
-          className="row needs-validation"
+          className={"row needs-validation" + (incomplete ? " was-validated" : "")}
           onSubmit={async (e) => {
             e.preventDefault();
-            setSemnaturaInvalida(false);
-            setGdprInvalid(false);
             setSubmitError(null);
             const form = e.currentTarget;
-            const gdpr = form.elements.namedItem("gdpr") as HTMLInputElement | null;
-            if (!gdpr?.checked) {
-              setGdprInvalid(true);
-              form.classList.add("was-validated");
-              return;
-            }
-            if (cnpStatus !== "valid" || cnpDuplicate) {
-              form.classList.add("was-validated");
-              return;
-            }
-            if (!form.checkValidity()) {
-              form.classList.add("was-validated");
-              return;
-            }
             const pad = padRef.current;
-            if (!pad || pad.isEmpty()) {
-              setSemnaturaInvalida(true);
+            const signed = Boolean(pad && !pad.isEmpty());
+            setSemnaturaInvalida(!signed);
+            setGdprInvalid(!(form.elements.namedItem("gdpr") as HTMLInputElement).checked);
+            // Everything missing is marked at once and the page goes to the first of them: on a phone
+            // they are above the button, off the screen.
+            const missing = [...form.querySelectorAll<HTMLElement>("input, .signature-wrap")].find((el) =>
+              el instanceof HTMLInputElement
+                ? !el.validity.valid || (el.id === "cnp" && !cnpOk)
+                : !signed
+            );
+            if (missing || !pad) {
+              setIncomplete(true);
+              missing?.scrollIntoView({ block: "center" });
+              missing?.focus({ preventScroll: true });
               return;
             }
             const dataUrl = pad.toDataURL();
@@ -93,7 +100,10 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               if (!res.ok || !j.saved) {
                 if (j.error === "cnp") setCnpDuplicate(false);
                 if (j.error === "duplicate") setCnpDuplicate(true);
-                if (j.error === "semnatura") setSemnaturaInvalida(true);
+                if (j.error === "semnatura") {
+                  pad.clear();
+                  setSemnaturaInvalida(true);
+                }
                 if (j.error === "gdpr") setGdprInvalid(true);
                 setSubmitError(
                   j.error === "duplicate"
@@ -109,7 +119,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               markConversionPending("form230_submit");
               // Not awaited: the form is saved, so a navigation problem must not read as a failed
               // submit. The button stays disabled until the thank-you page replaces the form.
-              void router.push("/230/multumim");
+              void router.push(`/230/multumim${adClickQuery()}`);
             } catch {
               setSubmitError(
                 "Nu am putut trimite formularul. Verifică conexiunea la internet și încearcă din nou."
@@ -129,6 +139,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               id="nume"
               name="nume"
               required
+              pattern={HAS_LETTER}
               value={nume}
               onChange={(e) => setNume(e.target.value)}
               autoComplete="family-name"
@@ -145,6 +156,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               id="prenume"
               name="prenume"
               required
+              pattern={HAS_LETTER}
               value={prenume}
               onChange={(e) => setPrenume(e.target.value)}
               autoComplete="given-name"
@@ -161,8 +173,8 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               autoComplete="off"
               className={
                 "form-control" +
-                (cnpStatus === "valid" && !cnpDuplicate ? " is-valid" : "") +
-                (cnpBlocked ? " is-invalid" : "")
+                (cnpOk ? " is-valid" : "") +
+                (cnpStatus === "invalid" || cnpDuplicate || cnpTooShort ? " is-invalid" : "")
               }
               id="cnp"
               name="cnp"
@@ -192,7 +204,9 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               <div className="invalid-feedback">Completează câmpul cu CNP-ul tău.</div>
             ) : null}
             {cnpStatus === "incomplete" ? (
-              <div className="cnp-live-hint">CNP-ul are 13 cifre.</div>
+              <div className={cnpTooShort ? "invalid-feedback d-block" : "cnp-live-hint"}>
+                CNP-ul are 13 cifre.
+              </div>
             ) : null}
             {cnpStatus === "invalid" ? (
               <div className="invalid-feedback d-block">CNP-ul nu este valid.</div>
@@ -202,7 +216,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
                 Există deja un formular 230 cu acest CNP pentru anul fiscal curent.
               </div>
             ) : null}
-            {cnpStatus === "valid" && !cnpDuplicate ? (
+            {cnpOk ? (
               <div className="valid-feedback d-block">CNP valid.</div>
             ) : null}
           </div>
@@ -217,6 +231,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               id="localitate"
               name="localitate"
               required
+              pattern={HAS_LETTER}
               autoComplete="address-level2"
             />
             <div className="invalid-feedback">Completează câmpul cu localitatea ta.</div>
@@ -231,6 +246,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               id="judet"
               name="judet"
               required
+              pattern={HAS_LETTER}
               autoComplete="address-level1"
             />
             <div className="invalid-feedback">Completează câmpul cu județul tău.</div>
@@ -265,10 +281,19 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
             <p className="gdpr-short">
               Folosim datele doar pentru Formularul 230 către ANAF, în favoarea Asociației Vă
               Ajutăm din Dej.{" "}
-              <Link href="/230/confidentialitate">Informare privind datele personale</Link>
+              {/* In a new tab: leaving this page would lose what was filled in. */}
+              <Link href="/230/confidentialitate" target="_blank">
+                Informare privind datele personale
+              </Link>
             </p>
             <label className={"gdpr-consent" + (gdprInvalid ? " gdpr-consent-invalid" : "")}>
-              <input type="checkbox" id="gdpr" name="gdpr" required />
+              <input
+                type="checkbox"
+                id="gdpr"
+                name="gdpr"
+                required
+                onChange={(e) => setGdprInvalid(incomplete && !e.target.checked)}
+              />
               <span>
                 Am citit informarea și sunt de acord cu prelucrarea datelor pentru Formularul 230
                 (*)
@@ -287,7 +312,7 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
               type="submit"
               className="btn btn-primary-pink-round submit-button"
               id="save"
-              disabled={!hydrated || submitting || cnpBlocked}
+              disabled={!hydrated || submitting}
             >
               {submitting ? "Se generează…" : "Generează și Trimite"}
             </button>

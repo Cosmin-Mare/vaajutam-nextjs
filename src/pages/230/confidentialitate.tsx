@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SeoHead } from "@/components/site/SeoHead";
 import { FORM230_CAMPAIGN, FORM230_ORG } from "@/lib/form230-config";
 import { SITE_NAME } from "@/lib/seo";
@@ -86,10 +85,6 @@ export default function Form230PrivacyPage() {
           <a href={`mailto:${FORM230_ORG.email}`}>{FORM230_ORG.email}</a>. Ai și dreptul de a te
           adresa Autorității Naționale de Supraveghere a Prelucrării Datelor cu Caracter Personal
           (ANSPDCP).
-        </p>
-
-        <p>
-          <Link href="/230">Înapoi la Formularul 230</Link>
         </p>
       </article>
     </>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CumPotAjutaForm } from "@/components/cum-pot-ajuta/CumPotAjutaForm";
 import { SeoHead } from "@/components/site/SeoHead";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -20,6 +21,10 @@ export default function Formular230Page() {
             <p>
               Redirecționezi până la 3,5% din impozitul pe venitul din <strong>{taxYear}</strong>{" "}
               către {FORM230_ORG.nameDisplay}. Nu te costă nimic în plus și durează cam un minut.
+            </p>
+            <p>
+              Suntem voluntari din Dej, județul Cluj, și ajutăm din 2020. Vezi{" "}
+              <Link href="/proiecte">proiectele</Link> și <Link href="/despre-noi">echipa</Link>.
             </p>
             <p className="page-230-cif">
               Beneficiar: {FORM230_ORG.nameDisplay}, CIF {FORM230_ORG.cui}
