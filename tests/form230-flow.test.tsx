@@ -44,6 +44,8 @@ HTMLElement.prototype.scrollIntoView = function () {
 const focused = () => nameOf(document.activeElement);
 
 let pushed: string[];
+let prefetched: string[];
+let canPrefetch: boolean;
 let logged: string[];
 const realConsole = { ...console };
 
@@ -54,6 +56,8 @@ beforeEach(() => {
   signed = true;
   scrolledTo = "";
   pushed = [];
+  prefetched = [];
+  canPrefetch = true;
   logged = [];
   for (const m of ["log", "info", "warn", "error"] as const) {
     console[m] = (...args: unknown[]) => void logged.push(args.map(String).join(" "));
@@ -72,7 +76,13 @@ function serverAnswers(submit: () => Response | Promise<Response>) {
 const saved = () => Response.json({ ok: true, saved: true, pdfBase64: btoa("%PDF-test") });
 
 function openForm(variant: "embedded" | "standalone" = "standalone") {
-  const router = { push: async (url: string) => pushed.push(url) } as unknown as NextRouter;
+  const router = {
+    push: async (url: string) => pushed.push(url),
+    prefetch: async (url: string) => {
+      prefetched.push(url);
+      if (!canPrefetch) throw new Error("no connection");
+    },
+  } as unknown as NextRouter;
   render(
     <RouterContext.Provider value={router}>
       <CumPotAjutaForm variant={variant} />
@@ -131,6 +141,43 @@ for (const variant of ["embedded", "standalone"] as const) {
   });
 }
 
+test("while the form is being sent, the page shows that it is working", async () => {
+  let answer!: (response: Response) => void;
+  serverAnswers(() => new Promise((resolve) => (answer = resolve)));
+  openForm();
+  fillIn();
+  const button = document.getElementById("save") as HTMLButtonElement;
+  const spinners = () => button.querySelectorAll(".spinner-border").length;
+  const status = () => screen.getByRole("status").textContent;
+  assert.deepEqual([button.textContent, spinners(), status()], ["Generează și Trimite", 0, ""]);
+
+  await send();
+  assert.equal(button.disabled, true);
+  assert.deepEqual(
+    [button.textContent, spinners(), status()],
+    ["Se trimite…", 1, "Durează câteva secunde. Nu închide pagina."]
+  );
+
+  await act(async () => answer(Response.json({ ok: false, error: "save" }, { status: 500 })));
+  assert.deepEqual([button.textContent, spinners(), status()], ["Generează și Trimite", 0, ""]);
+});
+
+test("the thank-you page is fetched while the form is being sent, not before", async () => {
+  serverAnswers(() => new Promise(() => {}));
+  openForm();
+  fillIn();
+  assert.deepEqual(prefetched, []);
+  await send();
+  assert.deepEqual(prefetched, ["/230/multumim"]);
+});
+
+test("if the thank-you page cannot be fetched early, the form is sent all the same", async () => {
+  canPrefetch = false;
+  serverAnswers(saved);
+  await submitForm("standalone");
+  assert.deepEqual([prefetched, pushed], [["/230/multumim"], ["/230/multumim"]]);
+});
+
 const failures: Record<string, () => Response | Promise<Response>> = {
   "500 from the server": () => Response.json({ ok: false, error: "save" }, { status: 500 }),
   "200 without confirmation that it was saved": () => Response.json({ ok: true, pdfBase64: "eA==" }),
@@ -143,7 +190,7 @@ for (const [name, answer] of Object.entries(failures)) {
     serverAnswers(answer);
     await submitForm("standalone");
     assert.deepEqual(pushed, []);
-    assert.ok(document.querySelector(".form-submit-error")?.textContent);
+    assert.ok(screen.getByRole("alert").textContent);
     assert.equal((document.getElementById("nume") as HTMLInputElement).value, PERSON.nume);
     assert.equal((document.getElementById("save") as HTMLButtonElement).disabled, false);
     await openThanksPage();

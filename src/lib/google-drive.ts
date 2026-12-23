@@ -1,12 +1,15 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { Readable } from "node:stream";
 import { JWT } from "google-auth-library";
-import { google } from "googleapis";
 
 const LOG_PREFIX = "[google-drive]";
 
 const SCOPES = ["https://www.googleapis.com/auth/drive.file"];
+
+/** Called directly: the `googleapis` package takes so long to load that visitors had to wait for it. */
+const UPLOAD_URL =
+  "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id";
 
 function normalizePrivateKey(k: string): string {
   return k.replace(/\\n/g, "\n");
@@ -157,14 +160,10 @@ export async function uploadPdfToDrive(
   }
 
   const { email, privateKey: key } = jwtCreds;
-  const buf = Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf);
-  /** Drive multipart upload expects a stream (`pipe`), not a raw Buffer. */
-  const body = Readable.from(buf);
-
   console.info(`${LOG_PREFIX} starting upload`, {
     parentFolderId: parentId,
     clientEmail: email,
-    byteLength: buf.byteLength,
+    byteLength: pdf.byteLength,
   });
 
   try {
@@ -174,18 +173,19 @@ export async function uploadPdfToDrive(
       scopes: SCOPES,
     });
     await auth.authorize();
-    const drive = google.drive({ version: "v3", auth });
-    const res = await drive.files.create({
-      requestBody: {
-        name: fileName,
-        parents: [parentId],
-      },
-      media: {
-        body,
-        mimeType: "application/pdf",
-      },
-      fields: "id,name",
-      supportsAllDrives: true,
+    // Two parts in one request: what the file is called and where it goes, then the file.
+    const boundary = randomUUID();
+    const part = (type: string) => `--${boundary}\r\nContent-Type: ${type}\r\n\r\n`;
+    const about = JSON.stringify({ name: fileName, parents: [parentId] });
+    const res = await auth.request<{ id?: string }>({
+      url: UPLOAD_URL,
+      method: "POST",
+      headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+      data: Buffer.concat([
+        Buffer.from(`${part("application/json; charset=UTF-8")}${about}\r\n${part("application/pdf")}`),
+        pdf,
+        Buffer.from(`\r\n--${boundary}--`),
+      ]),
     });
 
     const fileId = res.data.id;

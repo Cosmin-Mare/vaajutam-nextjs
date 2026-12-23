@@ -4,7 +4,7 @@ import { generateKeyPairSync } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { after, before, beforeEach, test } from "node:test";
+import { after, before, beforeEach, test, type TestContext } from "node:test";
 import UPNG from "@pdf-lib/upng";
 import { DocumentReference, Query } from "firebase-admin/firestore";
 import { JWT } from "google-auth-library";
@@ -60,15 +60,22 @@ const SERVICE_ACCOUNT = JSON.stringify({
 });
 
 let written: Record<string, unknown>[] = [];
+let writtenIds: string[] = [];
+let added: Record<string, unknown>[] = [];
 let failWrites = false;
 let storedYears: number[] = [];
 const logged: string[] = [];
 
 // Nothing here may reach a real database.
-DocumentReference.prototype.set = (async (data: Record<string, unknown>) => {
+DocumentReference.prototype.set = async function (this: DocumentReference, data: Record<string, unknown>) {
   if (failWrites) throw Object.assign(new Error(`rejected ${PERSON.nume} ${PERSON.cnp}`), { code: 7 });
   written.push(data);
-}) as never;
+  writtenIds.push(this.id);
+} as never;
+DocumentReference.prototype.update = async function (this: DocumentReference, data: Record<string, unknown>) {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  added.push({ form: this.id, ...data });
+} as never;
 Query.prototype.get = (async () => ({
   docs: storedYears.map((taxYear) => ({ data: () => ({ taxYear }) })),
 })) as never;
@@ -98,11 +105,16 @@ before(async () => {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-after(() => server.close());
+after(() => {
+  server.closeAllConnections(); // a request without an answer must not keep the run going
+  server.close();
+});
 
 beforeEach(() => {
   process.env.FIREBASE_SERVICE_ACCOUNT_JSON = SERVICE_ACCOUNT;
   written = [];
+  writtenIds = [];
+  added = [];
   failWrites = false;
   storedYears = [];
   logged.length = 0;
@@ -289,10 +301,137 @@ test("a name without Latin letters is refused as a wrong field, not as a missing
   assert.deepEqual([status, body.error, written.length], [400, "fields", 0]);
 });
 
+const DRIVE = { GOOGLE_CLIENT_EMAIL: "drive@test", GOOGLE_PRIVATE_KEY: "test", GOOGLE_DRIVE_FOLDER_ID: "folder-test" };
+
+/** Google Drive is switched on, and accepts the copy. Nothing leaves the computer. */
+function withDrive(t: TestContext) {
+  Object.assign(process.env, DRIVE);
+  t.after(() => Object.keys(DRIVE).forEach((name) => delete process.env[name]));
+  return {
+    login: t.mock.method(JWT.prototype, "authorize", async () => ({}) as never),
+    request: t.mock.method(JWT.prototype, "request", async () => ({ data: { id: "copy-1" } }) as never),
+  };
+}
+
+/** What the server gets on Vercel: work handed over here goes on after the answer. */
+function onVercel(t: TestContext, get?: () => unknown) {
+  const handedOver: Promise<unknown>[] = [];
+  const context = Symbol.for("@vercel/request-context");
+  const g = globalThis as Record<symbol, unknown>;
+  g[context] = { get: get ?? (() => ({ waitUntil: (work: Promise<unknown>) => void handedOver.push(work) })) };
+  t.after(() => void delete g[context]);
+  return handedOver;
+}
+
+test("on Vercel nobody waits for the copy in Google Drive, and its number is added later", { timeout: 5000 }, async (t) => {
+  const { login } = withDrive(t);
+  let driveAnswers!: () => void;
+  login.mock.mockImplementation(() => new Promise<never>((resolve) => (driveAnswers = () => resolve({} as never))));
+  const handedOver = onVercel(t);
+  const { status, body } = await submit();
+  assert.deepEqual([status, body.saved, written.length, added.length], [200, true, 1, 0]);
+  assert.ok(logged.join("\n").includes("[after-answer] the visitor does not wait"));
+  driveAnswers();
+  await Promise.all(handedOver);
+  assert.deepEqual(added, [{ form: writtenIds[0], driveFileId: "copy-1" }]);
+  assertNoPersonalDataLogged();
+});
+
+const refuse = () => {
+  throw new Error("refused");
+};
+for (const [name, get] of Object.entries({
+  "gives no access": refuse,
+  "refuses the work": () => ({ waitUntil: refuse }),
+})) {
+  test(`if Vercel ${name}, the visitor still gets the answer and the copy is kept`, { timeout: 5000 }, async (t) => {
+    withDrive(t);
+    onVercel(t, get);
+    const { status, body } = await submit();
+    assert.deepEqual([status, body.saved, written.length], [200, true, 1]);
+    assert.deepEqual(added, [{ form: writtenIds[0], driveFileId: "copy-1" }]);
+    assertNoPersonalDataLogged();
+  });
+}
+
+test("anywhere else the copy is finished before the answer, so that it is not lost", { timeout: 5000 }, async (t) => {
+  withDrive(t).login.mock.mockImplementation(
+    () => new Promise<never>((resolve) => setTimeout(resolve, 100, {} as never))
+  );
+  const { body } = await submit();
+  assert.equal(body.saved, true);
+  assert.deepEqual(added, [{ form: writtenIds[0], driveFileId: "copy-1" }]);
+  assert.ok(logged.join("\n").includes("[after-answer] the visitor waits"));
+});
+
+test("the copy in Google Drive is the visitor's PDF, in the association's folder", async (t) => {
+  const { request } = withDrive(t);
+  const { body } = await submit();
+  const sent = request.mock.calls[0]!.arguments[0] as unknown as {
+    url: string;
+    method: string;
+    headers: Record<string, string>;
+    data: Buffer;
+  };
+  assert.equal(sent.method, "POST");
+  const url = new URL(sent.url);
+  assert.equal(url.origin + url.pathname, "https://www.googleapis.com/upload/drive/v3/files");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    uploadType: "multipart",
+    supportsAllDrives: "true",
+    fields: "id",
+  });
+  const boundary = sent.headers["Content-Type"]!.match(/^multipart\/related; boundary=(\S+)$/)![1]!;
+  const [start, about, pdf, end] = sent.data.toString("latin1").split(`--${boundary}`);
+  assert.deepEqual([start, end], ["", "--"]);
+  const [aboutType, aboutText] = about!.split("\r\n\r\n");
+  assert.equal(aboutType, "\r\nContent-Type: application/json; charset=UTF-8");
+  assert.deepEqual(JSON.parse(aboutText!), { name: "Popescu-Test_Ion-Test.pdf", parents: ["folder-test"] });
+  const pdfStart = "\r\nContent-Type: application/pdf\r\n\r\n";
+  assert.ok(pdf!.startsWith(pdfStart) && pdf!.endsWith("\r\n"));
+  assert.ok(pdf!.slice(pdfStart.length, -2) === Buffer.from(String(body.pdfBase64), "base64").toString("latin1"));
+});
+
+test("if Google Drive refuses the copy, the form is saved and no personal data is logged", async (t) => {
+  withDrive(t).request.mock.mockImplementation(async () => {
+    throw new Error("The user does not have sufficient permissions for this file.");
+  });
+  const { status, body } = await submit();
+  assert.deepEqual([status, body.saved, written.length, added.length], [200, true, 1, 0]);
+  assert.ok(logged.join("\n").includes("sufficient permissions"), "the reason is not in the log");
+  assertNoPersonalDataLogged();
+});
+
+test("if the database refuses the form, the copy in Google Drive is still made", async (t) => {
+  const { request } = withDrive(t);
+  const handedOver = onVercel(t);
+  failWrites = true;
+  const { status } = await submit();
+  assert.deepEqual([status, handedOver.length], [500, 1]);
+  await Promise.all(handedOver);
+  assert.deepEqual([request.mock.callCount(), added.length], [1, 0]);
+  assertNoPersonalDataLogged();
+});
+
+test("if only the number of the copy cannot be added, nothing else fails", { timeout: 5000 }, async (t) => {
+  withDrive(t);
+  const update = t.mock.method(DocumentReference.prototype, "update", async () => {
+    throw Object.assign(new Error(`rejected ${PERSON.nume}`), { code: 4 });
+  });
+  const { status, body } = await submit();
+  assert.deepEqual([status, body.saved, written.length, update.mock.callCount()], [200, true, 1, 1]);
+  assert.ok(logged.join("\n").includes(writtenIds[0]!), "the log does not say which form");
+  assertNoPersonalDataLogged();
+});
+
+test("the site does not load Google's whole library, which kept the visitor waiting", () => {
+  const { dependencies } = JSON.parse(fs.readFileSync("package.json", "utf8")) as { dependencies: object };
+  assert.ok(!("googleapis" in dependencies));
+});
+
 test("if Google Drive never answers, the form is still saved, without the copy", { timeout: 5000 }, async (t) => {
-  const drive = { GOOGLE_CLIENT_EMAIL: "drive@test", GOOGLE_PRIVATE_KEY: "test", GOOGLE_DRIVE_FOLDER_ID: "test" };
-  Object.assign(process.env, drive);
-  t.after(() => Object.keys(drive).forEach((name) => delete process.env[name]));
+  Object.assign(process.env, DRIVE);
+  t.after(() => Object.keys(DRIVE).forEach((name) => delete process.env[name]));
   const driveAsked = new Promise<void>((asked) => {
     t.mock.method(JWT.prototype, "authorize", () => {
       // Only from here on: the request itself needs a clock that runs.

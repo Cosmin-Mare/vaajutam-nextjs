@@ -86,6 +86,8 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
             }
             const dataUrl = pad.toDataURL();
             setSubmitting(true);
+            // Fetched while the form is on its way, so that it opens as soon as the form is saved.
+            router.prefetch("/230/multumim").catch(() => {});
             const fd = new FormData(form);
             fd.set("cnp", normalizeCnp(cnp));
             fd.set("signature", dataUrl);
@@ -306,17 +308,32 @@ export function CumPotAjutaForm({ variant = "embedded" }: Props) {
             ) : null}
           </div>
           <p className="form-required-hint">Câmpurile marcate cu (*) sunt obligatorii.</p>
-          {submitError ? <p className="form-submit-error">{submitError}</p> : null}
+          {submitError ? (
+            <p className="form-submit-error" role="alert">
+              {submitError}
+            </p>
+          ) : null}
           <div className="col-12 pb-2 submit-button-wrapper">
             <button
               type="submit"
               className="btn btn-primary-pink-round submit-button"
               id="save"
               disabled={!hydrated || submitting}
+              aria-busy={submitting}
             >
-              {submitting ? "Se generează…" : "Generează și Trimite"}
+              {submitting ? (
+                <>
+                  <span className="spinner-border" aria-hidden="true" />
+                  Se trimite…
+                </>
+              ) : (
+                "Generează și Trimite"
+              )}
             </button>
           </div>
+          <p className="submit-status" role="status">
+            {submitting ? "Durează câteva secunde. Nu închide pagina." : null}
+          </p>
         </form>
       </div>
     </section>

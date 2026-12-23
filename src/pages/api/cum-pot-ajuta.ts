@@ -1,9 +1,10 @@
 import formidable from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { finishAfterAnswer } from "@/lib/after-answer";
 import { normalizeCnp, validCNP } from "@/lib/cnp";
 import { errorLabel } from "@/lib/error-label";
 import { isFirebaseConfigured } from "@/lib/firebase-admin";
-import { firestoreInsertForm230 } from "@/lib/firestore-form230";
+import { firestoreAddForm230DriveCopy, firestoreInsertForm230 } from "@/lib/firestore-form230";
 import { generateDonationPdf } from "@/lib/pdf-donation";
 import {
   type DriveUploadResult,
@@ -30,6 +31,48 @@ function field(fields: Record<string, string | string[] | undefined>, name: stri
   const first = Array.isArray(v) ? v[0] : v;
   // Pasted text can carry its accents as separate characters.
   return typeof first === "string" ? first.normalize("NFC") : "";
+}
+
+/** Copies the PDF to Google Drive and returns the number of the copy. Never throws. */
+async function copyToDrive(pdf: Uint8Array, fileName: string): Promise<string | undefined> {
+  let limit: NodeJS.Timeout | undefined;
+  try {
+    if (!isDriveUploadConfigured()) {
+      const g = globalThis as typeof globalThis & { __vaajutamDriveDisabledLog?: boolean };
+      if (!g.__vaajutamDriveDisabledLog) {
+        g.__vaajutamDriveDisabledLog = true;
+        console.info(
+          "[cum-pot-ajuta] Drive backup disabled (once per process)",
+          driveEnvPresence()
+        );
+      }
+      return undefined;
+    }
+    const driveResult = await Promise.race([
+      uploadPdfToDrive(pdf, fileName),
+      new Promise<DriveUploadResult>((giveUp) => {
+        limit = setTimeout(giveUp, DRIVE_LIMIT_MS, { ok: false, skipped: false, error: "no answer in time" });
+      }),
+    ]);
+    if (driveResult.ok) {
+      console.info("[cum-pot-ajuta] Drive backup ok", {
+        fileId: driveResult.fileId,
+      });
+      return driveResult.fileId;
+    }
+    if (!driveResult.skipped) {
+      console.error("[cum-pot-ajuta] Drive backup failed (the form does not depend on it)", {
+        error: driveResult.error,
+      });
+    }
+  } catch (e) {
+    console.error("[cum-pot-ajuta] Drive upload unexpected error", {
+      detail: errorLabel(e),
+    });
+  } finally {
+    clearTimeout(limit);
+  }
+  return undefined;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -106,46 +149,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const fileBase = `${nume}_${prenume}`.replace(/[^\w\-.]+/g, "_");
   const fileName = fileBase + ".pdf";
 
-  let driveFileId: string | undefined;
-  if (isDriveUploadConfigured()) {
-    let limit: NodeJS.Timeout | undefined;
-    try {
-      const driveResult = await Promise.race([
-        uploadPdfToDrive(pdfBuffer, fileName),
-        new Promise<DriveUploadResult>((giveUp) => {
-          limit = setTimeout(giveUp, DRIVE_LIMIT_MS, { ok: false, skipped: false, error: "no answer in time" });
-        }),
-      ]);
-      if (driveResult.ok) {
-        driveFileId = driveResult.fileId;
-        console.info("[cum-pot-ajuta] Drive backup ok", {
-          fileId: driveResult.fileId,
-        });
-      } else if (!driveResult.skipped) {
-        console.error("[cum-pot-ajuta] Drive backup failed (PDF still returned)", {
-          error: driveResult.error,
-        });
-      }
-    } catch (e) {
-      console.error("[cum-pot-ajuta] Drive upload unexpected error", {
-        detail: errorLabel(e),
-      });
-    } finally {
-      clearTimeout(limit);
-    }
-  } else {
-    const g = globalThis as typeof globalThis & { __vaajutamDriveDisabledLog?: boolean };
-    if (!g.__vaajutamDriveDisabledLog) {
-      g.__vaajutamDriveDisabledLog = true;
-      console.info(
-        "[cum-pot-ajuta] Drive backup disabled (once per process)",
-        driveEnvPresence()
-      );
-    }
-  }
+  // The visitor waits only for the form to be saved. The copy goes on after the answer.
+  const copy = copyToDrive(pdfBuffer, fileName);
 
+  let id: string;
   try {
-    await firestoreInsertForm230({
+    id = await firestoreInsertForm230({
       nume,
       prenume,
       initiala: "",
@@ -162,13 +171,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       consentNewsletter: false,
       signaturePng: semnatura,
       pdfBase64,
-      driveFileId,
       source,
     });
   } catch (e) {
     console.error("[cum-pot-ajuta] firestore insert", errorLabel(e));
+    await finishAfterAnswer(copy);
     return res.status(500).json({ ok: false, error: "save" });
   }
+  await finishAfterAnswer(
+    copy.then(async (driveFileId) => {
+      if (driveFileId) await firestoreAddForm230DriveCopy(id, driveFileId);
+    })
+  );
 
   return res.status(200).json({
     ok: true,

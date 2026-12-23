@@ -1473,6 +1473,25 @@ a:hover {
   font-size: 1.2rem !important;
   min-height: 56px !important;
 }
+/* While the form is being sent the button is switched off, but it must not look dead. */
+button.submit-button[aria-busy="true"] {
+  background-color: var(--va-magenta) !important;
+  opacity: 1;
+}
+.submit-button .spinner-border {
+  --bs-spinner-width: 1.15em;
+  --bs-spinner-height: 1.15em;
+  --bs-spinner-border-width: 0.16em;
+  margin-right: 0.6em;
+  vertical-align: -0.2em;
+}
+.submit-status {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--va-text);
+}
 
 .help-section {
   padding: clamp(3rem, 7vw, 5rem) 0;

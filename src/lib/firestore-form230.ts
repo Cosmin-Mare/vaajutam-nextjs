@@ -1,4 +1,5 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { errorLabel } from "@/lib/error-label";
 import { getAdminApp } from "@/lib/firebase-admin";
 import { FORM230_CAMPAIGN } from "@/lib/form230-config";
 import type { Form230Duration, Form230Status } from "@/lib/form230-types";
@@ -28,7 +29,6 @@ export type Form230Insert = {
   consentNewsletter: boolean;
   signaturePng: string;
   pdfBase64: string;
-  driveFileId?: string;
   source: "web" | "230";
 };
 
@@ -63,10 +63,18 @@ export async function firestoreInsertForm230(input: Form230Insert): Promise<stri
     signaturePng: input.signaturePng,
     pdfBase64: input.pdfBase64,
     hasPdf: true,
-    ...(input.driveFileId ? { driveFileId: input.driveFileId } : {}),
     status,
     source: input.source,
     createdAt: FieldValue.serverTimestamp(),
   });
   return ref.id;
+}
+
+/** Never throws: the form is complete without the number of its copy in Google Drive. */
+export async function firestoreAddForm230DriveCopy(id: string, driveFileId: string): Promise<void> {
+  try {
+    await db().collection(form230Collection()).doc(id).update({ driveFileId });
+  } catch (e) {
+    console.error("[firestore-form230] Drive copy not noted", { id, driveFileId, error: errorLabel(e) });
+  }
 }
