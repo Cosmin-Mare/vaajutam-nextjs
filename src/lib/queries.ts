@@ -9,17 +9,18 @@ import {
 import { isFirebaseConfigured, warnIfNoFirebase } from "@/lib/firebase-admin";
 import type { Member, Post, Project, SponsorPartner } from "@/lib/types";
 
+/*
+ * Errors from Firestore are not caught here. When `getStaticProps` throws, Next
+ * keeps serving the last good page and tries again soon; an empty list or a 404
+ * returned instead would replace that page.
+ */
+
 export async function loadPosts(): Promise<Post[]> {
   if (!isFirebaseConfigured()) {
     warnIfNoFirebase();
     return [];
   }
-  try {
-    return await firestoreGetPosts();
-  } catch (e) {
-    console.error("loadPosts", e);
-    return [];
-  }
+  return firestoreGetPosts();
 }
 
 export async function loadMembers(): Promise<Member[]> {
@@ -27,12 +28,7 @@ export async function loadMembers(): Promise<Member[]> {
     warnIfNoFirebase();
     return [];
   }
-  try {
-    return await firestoreGetMembers();
-  } catch (e) {
-    console.error("loadMembers", e);
-    return [];
-  }
+  return firestoreGetMembers();
 }
 
 export async function loadProjects(): Promise<Project[]> {
@@ -40,12 +36,7 @@ export async function loadProjects(): Promise<Project[]> {
     warnIfNoFirebase();
     return [];
   }
-  try {
-    return await firestoreGetProjects();
-  } catch (e) {
-    console.error("loadProjects", e);
-    return [];
-  }
+  return firestoreGetProjects();
 }
 
 export async function loadSponsorPartners(): Promise<SponsorPartner[]> {
@@ -53,30 +44,15 @@ export async function loadSponsorPartners(): Promise<SponsorPartner[]> {
     warnIfNoFirebase();
     return [];
   }
-  try {
-    return await firestoreGetSponsorPartners();
-  } catch (e) {
-    console.error("loadSponsorPartners", e);
-    return [];
-  }
+  return firestoreGetSponsorPartners();
 }
 
 export async function getPostById(id: number): Promise<Post | undefined> {
   if (!isFirebaseConfigured()) return undefined;
-  try {
-    return await firestoreGetPostById(id);
-  } catch (e) {
-    console.error("getPostById", e);
-    return undefined;
-  }
+  return firestoreGetPostById(id);
 }
 
 export async function getProjectById(id: number): Promise<Project | undefined> {
   if (!isFirebaseConfigured()) return undefined;
-  try {
-    return await firestoreGetProjectById(id);
-  } catch (e) {
-    console.error("getProjectById", e);
-    return undefined;
-  }
+  return firestoreGetProjectById(id);
 }

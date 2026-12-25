@@ -19,7 +19,7 @@ type Props = {
 /** Photo-led card for a project or a news post. The whole card is one link. */
 export function StoryCard({ href, title, image, meta, text, eager, headingLevel = "h3", wide }: Props) {
   const Heading = headingLevel;
-  const img = responsiveMedia(image, [320, 480, 640, 960], 640);
+  const img = responsiveMedia(image, 640);
   return (
     <Link className={`story-card${wide ? " story-card--wide" : ""}`} href={href}>
       <span className="story-card-photo">

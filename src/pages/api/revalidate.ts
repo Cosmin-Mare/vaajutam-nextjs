@@ -4,7 +4,7 @@ import { getAdminApp, isFirebaseConfigured } from "@/lib/firebase-admin";
 
 /**
  * Rebuilds a few pages right after someone saves in the admin app, so edits do
- * not wait for the 6-hour refresh in `revalidate.ts`.
+ * not wait for the weekly refresh in `revalidate.ts`.
  *
  * The admin proves who it is through the database both apps share: it writes a
  * one-time token to `siteRefreshTokens/<token>` and sends the same token here.

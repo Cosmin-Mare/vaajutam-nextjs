@@ -9,7 +9,7 @@ import { resolvePostGallery } from "@/lib/cms-media";
 import { formatRoDate } from "@/lib/format-date";
 import { plainLetters, splitPostContent } from "@/lib/content";
 import { getPostById, loadPosts } from "@/lib/queries";
-import { LIST_REVALIDATE } from "@/lib/revalidate";
+import { LIST_REVALIDATE, MISSING_REVALIDATE } from "@/lib/revalidate";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -41,7 +41,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async (ctx) => {
   const id = Number(Array.isArray(raw) ? raw[0] : raw);
   if (Number.isNaN(id)) return { notFound: true };
   const post = await getPostById(id);
-  if (!post) return { notFound: true };
+  if (!post) return { notFound: true, revalidate: MISSING_REVALIDATE };
 
   const { photos, thumbnail } = resolvePostGallery(post);
   const serial: PostProps = {
@@ -105,7 +105,7 @@ export default function NoutatePage({ post, photos, thumbnail }: PageProps) {
         </header>
         <div className="article-cover">
           <img
-            {...responsiveMedia(thumbnail, [480, 640, 960, 1280], 1280)}
+            {...responsiveMedia(thumbnail, 1280)}
             sizes="(max-width: 1000px) 100vw, 1000px"
             alt=""
             fetchPriority="high"

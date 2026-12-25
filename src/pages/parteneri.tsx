@@ -31,13 +31,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     return { props: { mode: "static" as const, html: staticHtml }, revalidate: FRAGMENT_REVALIDATE };
   }
 
-  let rows: SponsorPartner[] = [];
-  try {
-    rows = await loadSponsorPartners();
-  } catch (e) {
-    console.error("[parteneri] loadSponsorPartners", e);
-  }
-
+  const rows = await loadSponsorPartners();
   if (rows.length === 0) {
     return { props: { mode: "static" as const, html: staticHtml }, revalidate: FRAGMENT_REVALIDATE };
   }

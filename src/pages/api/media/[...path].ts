@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { firebaseDownloadUrl, isSafeObjectName } from "@/lib/cached-media-url";
-import { isMediaWidth } from "@/lib/media-variants";
+import { isMediaWidth, replacedMediaWidth } from "@/lib/media-variants";
 
 const MAX_BYTES = 8 * 1024 * 1024;
+const ONE_YEAR = "public, max-age=31536000, immutable";
 
 function objectNameFromQuery(path: string | string[] | undefined): string | null {
   const parts = Array.isArray(path) ? path : path ? [path] : [];
@@ -19,8 +20,8 @@ function objectNameFromQuery(path: string | string[] | undefined): string | null
 const RESIZABLE = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /**
- * Shrink to `width` and re-encode as WebP. Runs once per image and width: the CDN
- * keeps the result for a year. On any failure the original bytes are served.
+ * Shrink to `width` and re-encode as WebP. The CDN keeps the result for a year,
+ * separately in each region. On any failure the original bytes are served.
  */
 async function resize(input: Buffer, width: number): Promise<Buffer | null> {
   try {
@@ -47,6 +48,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!objectName) return res.status(400).end();
 
   const widthParam = typeof req.query.w === "string" ? Number(req.query.w) : NaN;
+  const newWidth = replacedMediaWidth(widthParam);
+  if (newWidth) {
+    const path = objectName.split("/").map(encodeURIComponent).join("/");
+    res.setHeader("Cache-Control", ONE_YEAR);
+    res.setHeader("CDN-Cache-Control", ONE_YEAR);
+    return res.redirect(308, `/api/media/${path}?w=${newWidth}`);
+  }
   if (req.query.w !== undefined && !isMediaWidth(widthParam)) return res.status(400).end();
   const width = isMediaWidth(widthParam) ? widthParam : null;
 
@@ -81,8 +89,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   res.setHeader("Content-Type", outType);
-  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-  res.setHeader("CDN-Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("Cache-Control", ONE_YEAR);
+  res.setHeader("CDN-Cache-Control", ONE_YEAR);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.status(200);
   if (req.method === "HEAD") return res.end();

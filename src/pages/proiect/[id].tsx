@@ -9,7 +9,7 @@ import { resolveProjectGallery } from "@/lib/cms-media";
 import { splitPostContent } from "@/lib/content";
 import { PROJECT_GROUP_LABEL, projectGroup } from "@/lib/projects";
 import { getProjectById, loadProjects } from "@/lib/queries";
-import { LIST_REVALIDATE } from "@/lib/revalidate";
+import { LIST_REVALIDATE, MISSING_REVALIDATE } from "@/lib/revalidate";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -40,7 +40,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async (ctx) => {
   const id = Number(Array.isArray(raw) ? raw[0] : raw);
   if (Number.isNaN(id)) return { notFound: true };
   const project = await getProjectById(id);
-  if (!project) return { notFound: true };
+  if (!project) return { notFound: true, revalidate: MISSING_REVALIDATE };
 
   const { photos, thumbnail } = resolveProjectGallery(project);
   return {
@@ -105,7 +105,7 @@ export default function ProiectPage({ project, photos, thumbnail }: PageProps) {
         </header>
         <div className="article-cover">
           <img
-            {...responsiveMedia(thumbnail, [480, 640, 960, 1280], 1280)}
+            {...responsiveMedia(thumbnail, 1280)}
             sizes="(max-width: 1000px) 100vw, 1000px"
             alt=""
             fetchPriority="high"

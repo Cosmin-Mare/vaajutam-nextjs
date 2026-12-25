@@ -9,7 +9,7 @@ export function PhotoGallery({ photos, title }: Props) {
     <section className="photo-gallery" aria-label="Fotografii">
       <div className="photo-gallery-grid">
         {photos.map((src, i) => {
-          const img = responsiveMedia(src, [320, 480, 640, 960], 640);
+          const img = responsiveMedia(src, 640);
           return (
             <a
               className="photo-gallery-item"
