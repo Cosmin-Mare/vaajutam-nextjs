@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
       { source: "/230/ci", destination: "/230", permanent: true },
       {
         source: "/admin/:path*",
-        destination: "https://va-ajutam-din-dej-admin.vercel.app/:path*",
+        destination: "https://vaajutam-admin--vaajutamdindej-92a2d.europe-west4.hosted.app/:path*",
         permanent: false,
       },
     ];
