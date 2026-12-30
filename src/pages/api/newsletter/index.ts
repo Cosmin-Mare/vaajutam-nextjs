@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { errorLabel } from "@/lib/error-label";
 import { isFirebaseConfigured } from "@/lib/firebase-admin";
-import { normalizeEmail, subscribe } from "@/lib/newsletter";
+import { normalizeEmail, signupRefusal, subscribe } from "@/lib/newsletter";
 
 const DEFAULT_RETURN = "/noutati";
 
@@ -38,8 +38,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const returnPath = safeReturnPath(req.body?.return_to);
 
   const email = normalizeEmail(req.body?.email);
+  const refusal = signupRefusal(req.body);
+  if (refusal) console.info("newsletter: sign-up refused,", refusal);
   let saved = false;
-  if (email) {
+  if (email && !refusal) {
     try {
       if (isFirebaseConfigured()) {
         await subscribe(email);

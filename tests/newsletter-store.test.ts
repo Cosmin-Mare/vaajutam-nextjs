@@ -5,7 +5,8 @@ import { beforeEach, test } from "node:test";
 import { getFirestore } from "firebase-admin/firestore";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getAdminApp } from "@/lib/firebase-admin";
-import { normalizeEmail, subscribe, subscriberId, unsubscribe } from "@/lib/newsletter";
+import { normalizeEmail, signupRefusal, subscribe, subscriberId, unsubscribe } from "@/lib/newsletter";
+import signup from "@/pages/api/newsletter";
 import handler from "@/pages/api/newsletter/unsubscribe";
 
 const skip = !process.env.FIRESTORE_EMULATOR_HOST;
@@ -30,6 +31,40 @@ test("addresses are checked and compared in lower case", () => {
   for (const bad of ["", "ion", "ion@", "ion@dej", "a b@x.ro", "a@x.ro, b@x.ro", "<a@x.ro>", "a@x.ro\nBcc: b@x.ro", null, ["a@x.ro"]]) {
     assert.equal(normalizeEmail(bad), null, String(bad));
   }
+});
+
+const PERSON = { email: EMAIL, website: "", elapsed: "8000" };
+
+test("bots are told apart from people", () => {
+  assert.equal(signupRefusal(PERSON), null);
+  assert.equal(signupRefusal({ ...PERSON, website: "https://spam.example" }), "trap");
+  assert.equal(signupRefusal({ email: EMAIL }), "speed", "sent without opening the page");
+  assert.equal(signupRefusal({ ...PERSON, elapsed: "" }), "speed");
+  assert.equal(signupRefusal({ ...PERSON, elapsed: "300" }), "speed");
+  assert.equal(signupRefusal({ ...PERSON, elapsed: "abc" }), "speed");
+});
+
+test("Gmail addresses full of dots are refused, ordinary ones are not", () => {
+  const refusal = (email: string) => signupRefusal({ ...PERSON, email });
+  for (const bot of ["a.bc.d.e.f39@gmail.com", " A.B.C.D.efgh.1@GMAIL.com", "a.b.c.d.e@googlemail.com"]) {
+    assert.equal(refusal(bot), "dots", bot);
+  }
+  for (const person of ["ion.pop@gmail.com", "ana.maria.pop.92@gmail.com", "a.b.c.d.e@firma.ro"]) {
+    assert.equal(refusal(person), null, person);
+  }
+});
+
+test("the form saves a person and refuses a bot", { skip }, async () => {
+  const send = async (body: object) => {
+    let to = "";
+    const res = { redirect: (_: number, url: string) => void (to = url) };
+    await signup({ method: "POST", body: { return_to: "/", ...body } } as unknown as NextApiRequest, res as unknown as NextApiResponse);
+    return to;
+  };
+  assert.equal(await send({ email: EMAIL }), "/?subscribed=0");
+  assert.equal((await col().get()).size, 0);
+  assert.equal(await send(PERSON), "/?subscribed=1");
+  assert.equal((await saved()).status, "active");
 });
 
 test("the same address is saved once", { skip }, async () => {

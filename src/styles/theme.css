@@ -2131,6 +2131,15 @@ button.submit-button[aria-busy="true"] {
   color: #b00020;
 }
 
+/* ---------- Newsletter: field only bots fill in ---------- */
+.newsletter-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 /* ---------- Newsletter: consent line under the form ---------- */
 .email-form {
   flex-wrap: wrap;

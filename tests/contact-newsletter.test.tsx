@@ -71,3 +71,16 @@ test("newsletter: a failed save shows an error and is never counted later", () =
   openNewsletter({ subscribed: "1" });
   assert.equal(conversions().length, 0);
 });
+
+test("newsletter: the form says how long it was open and hides its trap from people", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  openNewsletter({});
+  const value = (name: string) => document.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value;
+  assert.equal(value("elapsed"), "");
+  t.mock.timers.tick(5000);
+  fireEvent.submit(document.querySelector("form")!);
+  assert.equal(value("elapsed"), "5000");
+  assert.equal(value("website"), "");
+  assert.equal(screen.getAllByRole("textbox").length, 1);
+  assert.equal(document.querySelector<HTMLInputElement>('[name="website"]')?.tabIndex, -1);
+});

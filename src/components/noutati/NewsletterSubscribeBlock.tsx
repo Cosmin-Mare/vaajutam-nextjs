@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { markConversionPending, sendPendingConversion, takePendingConversion } from "@/lib/ads";
@@ -21,6 +21,12 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
   const router = useRouter();
   const [subscribed, setSubscribed] = useState(false);
   const [failed, setFailed] = useState(false);
+  const openedAt = useRef(0);
+  const elapsed = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -46,14 +52,23 @@ export function NewsletterSubscribeBlock({ returnTo = "/" }: Props) {
       className="row d-flex justify-content-center email-form"
       action="/api/newsletter"
       method="post"
-      onSubmit={() => markConversionPending("newsletter")}
+      onSubmit={() => {
+        if (elapsed.current) elapsed.current.value = String(Date.now() - openedAt.current);
+        markConversionPending("newsletter");
+      }}
     >
       {failed ? (
         <p className="col-12 newsletter-error" role="alert">
-          Nu am putut salva adresa. Verifică dacă e scrisă corect și încearcă din nou.
+          Nu am putut salva adresa. Verifică dacă e scrisă corect și încearcă din nou. Dacă e de
+          Gmail, o poți scrie fără puncte înainte de @.
         </p>
       ) : null}
       <input type="hidden" name="return_to" value={returnTo} />
+      {/* Both tell bots apart from people: see signupRefusal in src/lib/newsletter.ts. */}
+      <input type="hidden" name="elapsed" ref={elapsed} defaultValue="" />
+      <div className="newsletter-trap" aria-hidden="true">
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="col-sm-12 col-lg-5">
         <input
           type="email"

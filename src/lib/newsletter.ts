@@ -27,6 +27,24 @@ export function normalizeEmail(raw: unknown): string | null {
   return /^[^\s@<>()",;:\\[\]]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z0-9-]{2,}$/.test(email) ? email : null;
 }
 
+const MIN_ELAPSED_MS = 2000;
+const MAX_GMAIL_DOTS = 3;
+
+/**
+ * Why a sign-up looks like a bot's, or null for a person's. From April to December 2026
+ * bots left 69 of the 73 addresses on the list, most of them Gmail with a dot after every
+ * letter or two. Gmail ignores dots, so a person can always leave them out.
+ */
+export function signupRefusal(body: unknown): "trap" | "speed" | "dots" | null {
+  const { email, website, elapsed } = (body ?? {}) as Record<string, unknown>;
+  // Hidden from people, so only a bot fills it in.
+  if (website) return "trap";
+  // The page fills this in on submit; a bot that posts straight to the address leaves it out.
+  if (typeof elapsed !== "string" || !(Number.parseInt(elapsed, 10) >= MIN_ELAPSED_MS)) return "speed";
+  const [, name] = /^(.+)@(?:gmail|googlemail)\.com$/.exec(normalizeEmail(email) ?? "") ?? [];
+  return name && name.split(".").length - 1 > MAX_GMAIL_DOTS ? "dots" : null;
+}
+
 export function subscriberId(email: string): string {
   return createHash("sha256").update(email).digest("hex");
 }
