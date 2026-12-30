@@ -43,6 +43,8 @@ serviceAccountKey.json
 
 # vercel
 .vercel
+.firebase/
+firebase-debug*.log
 
 # typescript
 *.tsbuildinfo

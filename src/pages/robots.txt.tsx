@@ -1,11 +1,17 @@
 import type { GetServerSideProps } from "next";
 import { getSiteUrl, isIndexableDeployment } from "@/lib/seo";
 
+/** Crawlers that take a lot and bring no visitors. Google and Bing are not on the list. */
+const JUNK_BOTS = ["Bytespider", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "BLEXBot", "PetalBot", "DataForSeoBot"];
+
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const base = getSiteUrl();
   const body = isIndexableDeployment()
     ? `User-agent: *
 Allow: /
+
+${JUNK_BOTS.map((bot) => `User-agent: ${bot}`).join("\n")}
+Disallow: /
 
 Sitemap: ${base}/sitemap.xml
 `

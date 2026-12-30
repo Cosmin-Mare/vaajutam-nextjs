@@ -25,7 +25,13 @@ function readServiceAccount(): Record<string, unknown> | null {
   }
 }
 
+/** On Firebase App Hosting the server signs in as itself, so there is no key to keep. */
+function isOnFirebase(): boolean {
+  return Boolean(process.env.FIREBASE_CONFIG);
+}
+
 export function isFirebaseConfigured(): boolean {
+  if (isOnFirebase()) return true;
   const sa = readServiceAccount();
   return Boolean(sa && typeof sa.project_id === "string" && sa.project_id.length > 0);
 }
@@ -47,6 +53,7 @@ export function getAdminApp(): App {
   if (existing) return existing;
 
   const sa = readServiceAccount();
+  if (!sa?.project_id && isOnFirebase()) return initializeApp();
   if (!sa?.project_id) {
     throw new Error(
       "Firebase Admin: set FIREBASE_SERVICE_ACCOUNT_JSON (JSON string) or FIREBASE_SERVICE_ACCOUNT_PATH / GOOGLE_APPLICATION_CREDENTIALS (path to JSON)."

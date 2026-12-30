@@ -1,0 +1,19 @@
+{
+  "apphosting": [
+    {
+      "backendId": "vaajutam",
+      "rootDir": "/",
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".next",
+        ".claude",
+        "deploy",
+        "tests",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        ".env*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Firebase App Hosting: https://firebase.google.com/docs/app-hosting/configure
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  # sharp needs room when it makes several photos smaller at once (pages/api/media)
+  memoryMiB: 1024
+
+# The NEXT_PUBLIC_ADS_*, NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY and GOOGLE_DRIVE_FOLDER_ID settings are kept
+# on the backend itself (Firebase console > App Hosting > vaajutam > Settings), not in this file.
+env:
+  # Finished pages are shared by all servers here (cache-handler.cjs)
+  - variable: PAGE_CACHE_BUCKET
+    value: vaajutamdindej-92a2d-page-cache
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://vaajutamdindej.ro
+    availability: [BUILD, RUNTIME]
