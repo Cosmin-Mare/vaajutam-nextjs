@@ -63,3 +63,14 @@ change them together.
 ```bash
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test
 ```
+
+## Publishing
+
+The site runs on Firebase App Hosting in `europe-west4`. Pushing to GitHub does not publish it. From this folder:
+
+```bash
+firebase deploy --only apphosting:vaajutam --project vaajutamdindej-92a2d
+```
+
+It takes about five minutes. Server settings are in `apphosting.yaml`; the other values are in the Firebase console, under
+App Hosting > Settings, and in Secret Manager. Finished pages are shared through a Cloud Storage bucket (`cache-handler.cjs`), and an edit in the admin clears them. Google's CDN can show the old page for up to a minute after that.
